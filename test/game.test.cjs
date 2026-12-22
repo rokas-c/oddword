@@ -96,6 +96,28 @@ test('A fresh deck cycle never immediately repeats the previous pair',()=>{
   }
 });
 
+test('First human controls the room until leaving or removal, even with bots present',()=>{
+  const {game,host,play}=room();
+  host('devOn');
+  host('addBots',{amount:1});
+  for(const name of ['A','B','C']) play({token:name},'join',{name});
+  const [,a,b,c]=game.players;
+  assert.equal(game.view(a.token,false).controls,true);
+  assert.equal(game.view(b.token,false).hostId,a.id);
+  assert.equal(game.view(b.token,false).controls,false);
+  assert.throws(()=>play(b,'start',{host:true,controls:true}));
+  assert.throws(()=>play(a,'remove',{id:a.id}));
+  play(a,'clueRounds',{clueRounds:2});
+  play(a,'leave');
+  assert.equal(game.view(b.token,false).controls,true);
+  host('remove',{id:b.id});
+  assert.equal(game.view(c.token,false).controls,true);
+  play({token:'A'},'join',{name:'A'});
+  assert.throws(()=>play(a,'start'));
+  play(c,'start');
+  assert.equal(game.view(c.token,false).seenCards,undefined);
+});
+
 test('Only the host can redeal before the first vote and the previous turn becomes stale',()=>{
   const {game,host,play}=room(3);
   host('pack',{pack:'Party mix'});
@@ -105,9 +127,14 @@ test('Only the host can redeal before the first vote and the previous turn becom
   const before=game.view(null,true);
   const original=game.words.slice().sort();
   play(game.players[0],'peek');
-  assert.throws(()=>play(game.players[0],'redeal'));
-  host('redeal');
+  const spy=game.impostor;
+  play(game.players.find(p=>p.id===before.speaker),'done');
+  assert.throws(()=>play(game.players[1],'redeal'));
+  play(game.players[0],'redeal');
   const after=game.view(null,true);
+  assert.equal(game.impostor,spy);
+  assert.deepEqual(after.order,before.order);
+  assert.equal(after.speaker,before.speaker);
   assert.equal(after.deal,before.deal+1);
   assert.notDeepEqual(game.words.slice().sort(),original);
   assert.deepEqual(after.seenCards,[]);
@@ -143,7 +170,7 @@ test('Wins count once, survive rematches and stay separate from bot tests',()=>{
   assert.deepEqual(game.score,{Group:1,Impostor:0});
   host('devOff');
   assert.deepEqual(game.score,{Group:1,Impostor:1});
-  assert.throws(()=>play(game.players[0],'resetScore'));
+  assert.throws(()=>play(game.players[1],'resetScore'));
   host('resetScore');
   assert.deepEqual(game.score,{Group:0,Impostor:0});
   assert.equal(game.players.length,3);
@@ -177,7 +204,7 @@ test('Starting requires at least three players, including in dev mode',()=>{
 test('Only the host can choose 1–10 rounds, and only before dealing',()=>{
   const {game,host,play}=room(4);
   assert.equal(game.view(null,true).clueRounds,3);
-  assert.throws(()=>play(game.players[0],'clueRounds',{clueRounds:1}));
+  assert.throws(()=>play(game.players[1],'clueRounds',{clueRounds:1}));
   for(const clueRounds of [0,-1,11,1.2,'2',null]) assert.throws(()=>host('clueRounds',{clueRounds}));
   for(let clueRounds=1;clueRounds<=10;clueRounds++){
     host('clueRounds',{clueRounds});
@@ -317,7 +344,7 @@ test('No Word protects roles and accepts Lithuanian guesses without accents',()=
 test('English is the default and only the host can choose the shared deck before dealing',()=>{
   const {game,host,play}=room(3);
   assert.equal(game.view(null,true).wordLang,'en');
-  assert.throws(()=>play(game.players[0],'wordLang',{wordLang:'lt'}));
+  assert.throws(()=>play(game.players[1],'wordLang',{wordLang:'lt'}));
   assert.throws(()=>host('wordLang',{wordLang:'xx'}));
   const labels=game.view(null,true).packs.slice(1);
   for (const [language,deck] of [['en',require('../lib/words.en.json')],['lt',require('../lib/words.json')]]) {
