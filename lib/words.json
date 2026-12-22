@@ -1,0 +1,27 @@
+{
+  "Maistas": [
+    ["Pica","Lazanija"],["Blynas","Vaflis"],["Mėsainis","Sumuštinis"],["Cepelinai","Koldūnai"],["Spurga","Riestainis"],["Kava","Arbata"],["Citrina","Apelsinas"],["Sausainis","Meduolis"],["Persikas","Abrikosas"],["Šaltibarščiai","Barščiai"],
+    ["Medus","Sirupas"],["Kugelis","Bulvinukai"],["Sūris","Sviestas"],["Kefyras","Jogurtas"],["Traškučiai","Spragėsiai"],["Tortas","Pyragas"],["Obuolys","Kriaušė"],["Svogūnas","Česnakas"],["Morka","Bulvė"],["Šokoladas","Karamelė"],
+    ["Gira","Limonadas"],["Braškė","Avietė"],["Garstyčios","Majonezas"],["Sriuba","Troškinys"],["Pipirai","Druska"],["Šoninė","Kumpis"],["Uogienė","Džemas"],["Kopūstas","Salotos"],["Vyšnia","Trešnė"],["Šakotis","Skruzdėlynas"]
+  ],
+  "Gyvūnai": [
+    ["Liūtas","Tigras"],["Delfinas","Banginis"],["Bitė","Vapsva"],["Vilkas","Lapė"],["Šuo","Katė"],["Arklys","Asilas"],["Antis","Žąsis"],["Aštuonkojis","Kalmaras"],["Avis","Ožka"],["Ryklys","Krokodilas"],
+    ["Šikšnosparnis","Pelėda"],["Pingvinas","Ruonis"],["Vėžlys","Sraigė"],["Pelė","Žiurkėnas"],["Kiškis","Triušis"],["Gorila","Šimpanzė"],["Drugelis","Kandis"],["Varna","Balandis"],["Erelis","Vanagas"],["Gyvatė","Driežas"],
+    ["Krabas","Omaras"],["Varlė","Rupūžė"],["Voras","Skorpionas"],["Meška","Panda"],["Gulbė","Gandras"],["Zebras","Žirafa"],["Papūga","Povas"],["Raganosis","Begemotas"],["Gepardas","Leopardas"],["Skruzdėlė","Vabalas"]
+  ],
+  "Vietos": [
+    ["Paplūdimys","Baseinas"],["Mokykla","Universitetas"],["Muziejus","Galerija"],["Teatras","Opera"],["Kavinė","Restoranas"],["Dykuma","Sala"],["Miškas","Džiunglės"],["Ežeras","Upė"],["Kalnas","Ugnikalnis"],["Viešbutis","Bendrabutis"],
+    ["Biblioteka","Knygynas"],["Stotis","Stotelė"],["Pilis","Rūmai"],["Ūkis","Sodyba"],["Gamykla","Sandėlis"],["Kepykla","Virtuvė"],["Arena","Stadionas"],["Ligoninė","Vaistinė"],["Požemis","Kalėjimas"],["Palėpė","Rūsys"],
+    ["Kaimas","Miestelis"],["Mėnulis","Marsas"],["Parkas","Sodas"],["Parduotuvė","Turgus"],["Namelis","Palapinė"],["Pirtis","Sauna"],["Uostas","Prieplauka"],["Cirkas","Mugė"],["Vilnius","Kaunas"],["Palanga","Nida"]
+  ],
+  "Daiktai": [
+    ["Gitara","Smuikas"],["Traukinys","Autobusas"],["Sraigtasparnis","Lėktuvas"],["Pagalvė","Antklodė"],["Šakutė","Šaukštas"],["Telefonas","Planšetė"],["Kėdė","Sofa"],["Laikrodis","Žadintuvas"],["Kompasas","Žemėlapis"],["Rašiklis","Pieštukas"],
+    ["Knyga","Žurnalas"],["Lempa","Žvakė"],["Batas","Šlepetė"],["Dviratis","Paspirtukas"],["Žirklės","Peilis"],["Karūna","Diadema"],["Vėrinys","Apyrankė"],["Veidrodis","Langas"],["Plaktukas","Kirvis"],["Būgnas","Pianinas"],
+    ["Rankšluostis","Chalatas"],["Piniginė","Rankinė"],["Valtis","Laivas"],["Teleskopas","Mikroskopas"],["Akiniai","Žiūronai"],["Pirštinė","Kojinė"],["Šaldytuvas","Šaldiklis"],["Muilas","Šampūnas"],["Kepurė","Šalmas"],["Balionas","Aitvaras"]
+  ],
+  "Įvairenybės": [
+    ["Burtininkas","Ragana"],["Vampyras","Zombis"],["Ateivis","Robotas"],["Piratas","Nindzė"],["Riteris","Samurajus"],["Detektyvas","Šnipas"],["Karalius","Karalienė"],["Drakonas","Dinozauras"],["Vaiduoklis","Griaučiai"],["Undinė","Fėja"],
+    ["Vaivorykštė","Saulėlydis"],["Žiema","Vasara"],["Sniegas","Lietus"],["Griaustinis","Žaibas"],["Ugnis","Lava"],["Futbolas","Krepšinis"],["Tenisas","Badmintonas"],["Boksas","Imtynės"],["Šachmatai","Šaškės"],["Baletas","Joga"],
+    ["Slidinėjimas","Čiuožimas"],["Džiazas","Rokas"],["Gimtadienis","Vestuvės"],["Koncertas","Festivalis"],["Sapnas","Prisiminimas"],["Komedija","Trileris"],["Šnabždesys","Tyla"],["Auksas","Deimantas"],["Magija","Mokslas"],["Lobis","Pinigai"]
+  ]
+}

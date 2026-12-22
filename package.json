@@ -1,0 +1,11 @@
+{
+  "name": "oddword",
+  "version": "0.1.0",
+  "description": "A local multiplayer word game in English and Lithuanian",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test test/game.test.cjs"
+  }
+}
