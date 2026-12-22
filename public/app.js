@@ -132,7 +132,9 @@ function chooseSetting(kind) {
   const modes=kind==='mode';
   const choices=modes?['No Word','Related Word']:state.packs;
   const notes=modes ? [t('Bluff without a word. Get one last guess if caught.'),t('Get a similar word and work out your role. No final guess.')]
-    :[t('All five packs'),t('Snacks & drinks'),t('Fur, fins & feathers'),t('Near & far'),t('Everyday objects'),t('A little of everything')];
+    :[t('All packs'),t('Snacks & drinks'),t('Fur, fins & feathers'),t('Near & far'),t('Everyday objects'),
+      t('A little of everything'),t('Characters, oddities & games'),t('Stars, athletes & legends'),
+      t('Classics & family favorites'),t('Cartoons, heroes & fairy tales'),t('TV classics & cartoons')];
   modal('<h2>'+(modes?t('Mode'):t('Word pack'))+'</h2><div class="choices">'+choices.map((item,i)=>{
     const active=item===state[kind];
     return '<button data-act="option" data-kind="'+kind+'" data-index="'+i+'" aria-pressed="'+active+'"><span><strong>'+esc(t(item))+'</strong><small>'+esc(notes[i]||'')+'</small></span>'+(active?icon('check'):'')+'</button>';
@@ -222,13 +224,20 @@ document.addEventListener('keydown',e=>{
   if (e.code==='KeyS' || screenshot) return toggleScreenshot();
   toggleDev();
 });
+function scoreboard() {
+  const {Group,Impostor}=state.score;
+  if (!Group && !Impostor) return '';
+  const reset=host && state.phase==='lobby' ? btn('resetScore',t('Reset score'),'clearScore') : '';
+  return '<div class="scoreboard"><small>'+t('Games won')+'</small><div class="scores">'+
+    '<span>'+t('Group')+' <b>'+Group+'</b></span><span><b>'+Impostor+'</b> '+t('Impostor')+'</span></div>'+reset+'</div>';
+}
 function lobby() {
   const {players,max} = state, n=players.length;
   const need = n===1 ? t('2 more players needed') : n===2 ? t('1 more player needed') : t('Everyone in?');
   const selector = '<div class="settings">'+picker('mode',t('Mode'),'eye')+picker('clueRounds',t('Before each vote'),'rounds')+picker('pack',t('Word pack'),'pack')+picker('wordLang',t('Room language'),'globe')+'</div>';
   return '<div class="lobby">'+qrCard()+'<section class="card room"><div class="roomTitle"><h2>'+icon('users')+` ${t('Players')}</h2><span class="badge">`+n+' / '+max+'</span></div>'+
     (n?roster(players,'lobby')+'<p class="need">'+need+'</p>':'<div class="empty">'+crew+`<h3>${t('Waiting for players')}<span class="dots">...</span></h3><p>${t('3–16 players')}</p></div>`)+
-    selector+btn('start',icon('play')+t('Start game'),'primary',n<3)+'</section></div>';
+    scoreboard()+selector+btn('start',icon('play')+t('Start game'),'primary',n<3)+'</section></div>';
 }
 function join() {
   if (state.phase!=='lobby' || state.full) return crew+'<h2>'+(state.full?t('Room full'):t('Game in progress'))+`</h2><p>${t('Stay here to join when the lobby opens.')}</p>`;
@@ -248,7 +257,7 @@ function playing() {
   if (phase==='guess') {
     const mine=me===impostor;
     return `<span class="badge">${t('Impostor caught')}</span><h2>${t('One last guess!')}</h2>`+avatar(who(impostor))+
-      (mine?`<p>${t('Guess the group’s word to steal the win.')}`+(language==='lt'?` ${t('Lithuanian accents are optional.')}`:'')+`</p><form id="guessForm"><label for="guess">${t('Your guess')}</label><input id="guess" maxlength="48" autocomplete="off" placeholder="${t('Enter one word')}" required>`+btn('guess',t('Review guess ')+icon('arrow'))+'</form>':
+      (mine?`<p>${t('Guess the group’s word to steal the win.')}`+(language==='lt'?` ${t('Lithuanian accents are optional.')}`:'')+`</p><form id="guessForm"><label for="guess">${t('Your guess')}</label><input id="guess" maxlength="48" autocomplete="off" placeholder="${t('Enter your guess')}" required>`+btn('guess',t('Review guess ')+icon('arrow'))+'</form>':
       '<h3>'+nameOf(impostor)+`${t(' is the impostor.')}</h3><p>${t('Keep the word quiet while they guess on their phone.')}</p>`+
       (host?btn('skip',t('Skip guess'),'primary')+reset:`<p>${t('Waiting for their guess…')}</p>`));
   }
@@ -258,7 +267,7 @@ function playing() {
     return `<span class="badge">${t('Game over')}</span><h2>`+(winner==='Impostor'?t('Impostor wins!'):t('Group wins!'))+'</h2><div class="culprit">'+avatar(who(impostor))+`<span>${t('Impostor')}</span><h3>`+nameOf(impostor)+'</h3></div>'+
       (state.guess && winner==='Impostor'?`<p>${t('A correct guess stole the win!')}</p>`:'')+
       `<div class="answers"><div>${t('Group word')}<h3>`+esc(words[0])+'</h3></div><div>'+second+'</div></div>'+
-      `<p>${t('Final vote')}</p>`+roster(tally.map(t=>who(t.id)),'counts')+
+      scoreboard()+`<p>${t('Final vote')}</p>`+roster(tally.map(t=>who(t.id)),'counts')+
       (host?btn('start',icon('replay')+t('Play again'))+reset:`<p>${t('Waiting for the host…')}</p>`);
   }
   if (phase==='result') {
@@ -276,6 +285,10 @@ function playing() {
   const mine=clues && me===speaker.id;
   const position=clues && order.indexOf(state.speaker);
   if (clues) {
+    const remaining=(state.clueRounds-state.clueRound+1)*order.length-position;
+    const total=state.clueRounds*order.length;
+    content+='<div class="meter"><progress aria-label="'+t('Clues given')+'" value="'+(total-remaining)+'" max="'+total+'"></progress>'+
+      '<span>'+t('Clues left before voting')+' · '+remaining+'</span></div>';
     content+='<div class="starter" role="status">'+avatar(speaker)+`<div><small>${t('Speaking now · ')}`+(position+1)+t(' of ')+order.length+'</small><h2>'+esc(speaker.name)+(mine?t(', your turn!'):'')+'</h2></div></div>';
   } else content+='<h2>'+(tied.length?t('Runoff vote'):t('Who’s the impostor?'))+'</h2>';
   if (out) content+=`<p>${t('You’re out. Watch the rest of the game.')}</p>`;
@@ -294,11 +307,13 @@ function playing() {
       if (speaker.away) content+=btn('passAway',t('Pass turn for ')+esc(speaker.name),'plain');
     }
     content+=roster(order.map(who),'order');
+    if (host && turn===1) content+=btn('redeal',icon('replay')+t('Deal new cards'),'redeal');
   } else {
     const votes=alive.filter(p=>p.voted).length;
     if (host || out || player.voted) {
       content+=player?.voted?`<h3>${t('Vote locked in!')}</h3>`:'';
-      content+=`<p>${t('Votes in · ')}`+votes+t(' of ')+alive.length+'</p>'+roster(alive,'ballots');
+      content+='<div class="meter"><progress aria-label="'+t('Votes received')+'" value="'+votes+'" max="'+alive.length+'"></progress>'+
+        '<span>'+t('Votes in · ')+votes+t(' of ')+alive.length+'</span></div>'+roster(alive,'ballots');
       if (host) content+=btn('close',t('Close voting early'),'primary',!votes);
     } else {
       content+=`<p>${t('Choose someone to vote out.')}</p>`+roster(alive.filter(p=>p!==player && (!tied.length || tied.includes(p.id))),'choose');
@@ -318,7 +333,7 @@ function render() {
     if (!host && !state.me) html=join()+(isLobby?guide:'');
     else if (isLobby) html=avatar(who(state.me))+`<h2>${t('You’re in!')}</h2><span class="badge">`+t(state.mode)+' · '+esc(t(state.pack))+' · '+wordLanguage(language)+`</span><p>${t('Before each vote')} · ${roundCount(state.clueRounds)}</p><p>${t('Waiting for the host to start.')}</p>`+guide+roster(state.players,'lobby')+'<div class="actions">'+btn('rename',t('Edit name'),'plain')+btn('leave',t('Leave lobby'),'plain')+'</div>';
     else html=playing();
-    box.innerHTML='<section class="card single">'+html+'</section>';
+    box.innerHTML='<section class="card single">'+html+(isLobby && state.me ? scoreboard() : '')+'</section>';
   }
   if (host && state.dev && !screenshot) box.insertAdjacentHTML('afterbegin',devPanel());
 }
@@ -354,11 +369,16 @@ async function refresh() {
       if (next.revision!==state.revision || state.me!==next.me) {
         if (dialog.open && (state.phase!==next.phase || dialog.querySelector('[data-act=confirm]'))) dialog.close();
       }
-      const myTurn=next.speaker && next.me===next.speaker && next.speaker!==state.speaker;
+      const redealt=state.phase==='clues' && next.phase==='clues' && next.deal!==state.deal;
+      if (redealt) {
+        dialog.close();
+        if (next.me) toast(t('New cards! Check yours again.'));
+      }
+      const myTurn=next.speaker && next.me===next.speaker && (redealt || next.speaker!==state.speaker);
       if (myTurn) ping([550,740,880]);
       else if (next.phase!==state.phase || (host && state.players.length<next.players.length))
         ping(next.phase==='end'?[392,494,587,784]:[520,660]);
-      if (next.phase!==state.phase || myTurn) window.scrollTo(0,0);
+      if (next.phase!==state.phase || myTurn || redealt) window.scrollTo(0,0);
       if (state.me && !next.me) toast(t('You left the room.'));
     }
     if (!changed && !dialog.open && !host && !next.me && state && !state.me && state.phase===next.phase && state.full===next.full && previous) {
@@ -449,6 +469,12 @@ document.addEventListener('click',async e=>{
   }
   if (!state || writing) return;
   if (act==='devToggle') return toggleDev();
+  if (act==='start') {
+    const away=state.players.filter(p=>p.away);
+    if (away.length) return confirmDo(t('Is everyone still here?'),
+      '<strong>'+away.map(p=>esc(p.name)).join(', ')+'</strong><br>'+t('These phones have not responded for 20 seconds. Ask the players to reopen the game or include them anyway.'),
+      t('Start anyway'),act);
+  }
   if (act==='screenshot') return toggleScreenshot();
   if (act==='addBots') return send('addBots',{amount:Number(button.dataset.amount)});
   if (['join','guess','save'].includes(act)) return;
@@ -476,6 +502,8 @@ document.addEventListener('click',async e=>{
     if (value!==state[kind]) return send(kind,{[kind]:value});
     return;
   }
+  if (act==='redeal') return confirmDo(t('Deal new cards?'),t('Start over with a new word and random roles. No points are awarded.'),t('Deal new cards'),act);
+  if (act==='resetScore') return confirmDo(t('Reset the score?'),t('Both sides will start at zero. Players and settings stay the same.'),t('Reset score'),act);
   if (act==='skip') return confirmDo(t('Skip the last guess?'), t('The group will win immediately. Use this if the impostor can’t play.'),t('Skip guess'),act);
   if (act==='passAway') return confirmDo(t('Pass the turn?'),nameOf(state.speaker)+t(' appears offline. Confirm they’ve given their clue before continuing.'),t('Pass turn'),act);
   if (act==='expand') return modal('<img src="/host/qr/'+urlIndex+`" alt="${t('Join code')}"><h3>`+state.urls[urlIndex].slice(7)+'</h3>','bigQR');

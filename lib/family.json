@@ -1,0 +1,270 @@
+{
+  "People": [
+    {
+      "en": "Lithuanian celebrities",
+      "lt": "Lietuvos įžymybės",
+      "pairs": [
+        ["Arvydas Sabonis", "Arvydas Sabonis", "Šarūnas Jasikevičius", "Šarūnas Jasikevičius"],
+        ["Jonas Valančiūnas", "Jonas Valančiūnas", "Domantas Sabonis", "Domantas Sabonis"],
+        ["Rūta Meilutytė", "Rūta Meilutytė", "Virgilijus Alekna", "Virgilijus Alekna"],
+        ["Žydrūnas Savickas", "Žydrūnas Savickas", "Žydrūnas Ilgauskas", "Žydrūnas Ilgauskas"],
+        ["Marijonas Mikutavičius", "Marijonas Mikutavičius", "Andrius Mamontovas", "Andrius Mamontovas"],
+        ["Monika Liu", "Monika Liu", "Jessica Shy", "Jessica Shy"],
+        ["Donatas Montvydas", "Donatas Montvydas", "Vaidas Baumila", "Vaidas Baumila"],
+        ["Džordana Butkutė", "Džordana Butkutė", "Ovidijus Vyšniauskas", "Ovidijus Vyšniauskas"],
+        ["Arūnas Valinskas", "Arūnas Valinskas", "Vytautas Šapranauskas", "Vytautas Šapranauskas"],
+        ["Mikalojus Konstantinas Čiurlionis", "Mikalojus Konstantinas Čiurlionis", "Vincas Kudirka", "Vincas Kudirka"]
+      ]
+    },
+    {
+      "en": "Music and sport",
+      "lt": "Muzika ir sportas",
+      "pairs": [
+        ["Lionel Messi", "Lionel Messi", "Cristiano Ronaldo", "Cristiano Ronaldo"],
+        ["Michael Jordan", "Michael Jordan", "LeBron James", "LeBron James"],
+        ["Kobe Bryant", "Kobe Bryant", "Shaquille O’Neal", "Shaquille O’Neal"],
+        ["Usain Bolt", "Usain Bolt", "Michael Phelps", "Michael Phelps"],
+        ["Mike Tyson", "Mike Tyson", "Muhammad Ali", "Muhammad Ali"],
+        ["Michael Jackson", "Michael Jackson", "Elvis Presley", "Elvis Presley"],
+        ["Taylor Swift", "Taylor Swift", "Ariana Grande", "Ariana Grande"],
+        ["Lady Gaga", "Lady Gaga", "Madonna", "Madonna"],
+        ["Freddie Mercury", "Freddie Mercury", "Elton John", "Elton John"],
+        ["Shakira", "Shakira", "Jennifer Lopez", "Jennifer Lopez"]
+      ]
+    },
+    {
+      "en": "Famous faces",
+      "lt": "Žinomi pasaulio žmonės",
+      "pairs": [
+        ["Charlie Chaplin", "Charlie Chaplin", "Rowan Atkinson", "Rowan Atkinson"],
+        ["Jackie Chan", "Jackie Chan", "Bruce Lee", "Bruce Lee"],
+        ["Leonardo DiCaprio", "Leonardo DiCaprio", "Brad Pitt", "Brad Pitt"],
+        ["Tom Hanks", "Tom Hanks", "Tom Cruise", "Tom Cruise"],
+        ["Arnold Schwarzenegger", "Arnold Schwarzenegger", "Sylvester Stallone", "Sylvester Stallone"],
+        ["Albert Einstein", "Albertas Einšteinas", "Isaac Newton", "Izaokas Niutonas"],
+        ["Leonardo da Vinci", "Leonardas da Vinčis", "Pablo Picasso", "Pablas Pikasas"],
+        ["Neil Armstrong", "Nilas Armstrongas", "Yuri Gagarin", "Jurijus Gagarinas"],
+        ["Napoleon Bonaparte", "Napoleonas Bonapartas", "Julius Caesar", "Julijus Cezaris"],
+        ["Bill Gates", "Bill Gates", "Steve Jobs", "Steve Jobs"]
+      ]
+    }
+  ],
+  "Movies": [
+    {
+      "en": "Family movies",
+      "lt": "Filmai šeimai",
+      "pairs": [
+        ["Home Alone", "Vienas namuose", "How the Grinch Stole Christmas", "Kaip Grinčas Kalėdas vogė"],
+        ["The Polar Express", "Poliarinis ekspresas", "A Christmas Carol", "Kalėdų giesmė"],
+        ["Jumanji", "Džiumandži", "Night at the Museum", "Naktis muziejuje"],
+        ["Matilda", "Matilda", "Mary Poppins", "Merė Popins"],
+        ["Charlie and the Chocolate Factory", "Čarlis ir šokolado fabrikas", "Wonka", "Vonka"],
+        ["Beethoven", "Betovenas", "101 Dalmatians", "101 dalmatinas"],
+        ["The Mask", "Kaukė", "Bruce Almighty", "Briusas Visagalis"],
+        ["Mrs. Doubtfire", "Ponia Dautfajė", "The Parent Trap", "Spąstai tėvams"],
+        ["Honey, I Shrunk the Kids", "Brangioji, aš sumažinau vaikus", "Stuart Little", "Stiuartas Litlis"],
+        ["The Wizard of Oz", "Ozo šalies burtininkas", "Alice in Wonderland", "Alisa stebuklų šalyje"]
+      ]
+    },
+    {
+      "en": "Animated movies",
+      "lt": "Animaciniai filmai",
+      "pairs": [
+        ["Finding Nemo", "Žuviukas Nemo", "Shark Tale", "Visa tiesa apie ryklį"],
+        ["The Lion King", "Liūtas karalius", "The Jungle Book", "Džiunglių knyga"],
+        ["Ice Age", "Ledynmetis", "Madagascar", "Madagaskaras"],
+        ["Frozen", "Ledo šalis", "Tangled", "Ilgo plauko istorija"],
+        ["Toy Story", "Žaislų istorija", "Monsters, Inc.", "Monstrų biuras"],
+        ["Kung Fu Panda", "Kung Fu Panda", "How to Train Your Dragon", "Kaip prisijaukinti slibiną"],
+        ["Cars", "Ratai", "Planes", "Lėktuvai"],
+        ["Ratatouille", "La troškinys", "Cloudy with a Chance of Meatballs", "Debesuota, numatoma mėsos kukulių kruša"],
+        ["Despicable Me", "Bjaurusis aš", "Megamind", "Megamaindas"],
+        ["Inside Out", "Išvirkščias pasaulis", "Soul", "Siela"]
+      ]
+    },
+    {
+      "en": "Big screen adventures",
+      "lt": "Kino nuotykiai",
+      "pairs": [
+        ["Titanic", "Titanikas", "Poseidon", "Poseidonas"],
+        ["Jurassic Park", "Juros periodo parkas", "King Kong", "King Kongas"],
+        ["Star Wars", "Žvaigždžių karai", "Star Trek", "Žvaigždžių kelias"],
+        ["The Lord of the Rings", "Žiedų valdovas", "The Hobbit", "Hobitas"],
+        ["Back to the Future", "Atgal į ateitį", "The Time Machine", "Laiko mašina"],
+        ["Avatar", "Įsikūnijimas", "The Matrix", "Matrica"],
+        ["Pirates of the Caribbean", "Karibų piratai", "Treasure Island", "Lobių sala"],
+        ["Mission: Impossible", "Neįmanoma misija", "Skyfall", "007 operacija Skyfall"],
+        ["Rocky", "Rokis", "The Karate Kid", "Karatė vaikis"],
+        ["Ghostbusters", "Vaiduoklių medžiotojai", "Men in Black", "Vyrai juodais drabužiais"]
+      ]
+    }
+  ],
+  "Party mix": [
+    {
+      "en": "Cartoon characters",
+      "lt": "Animacijos veikėjai",
+      "pairs": [
+        ["Shrek", "Šrekas", "The Grinch", "Grinčas"],
+        ["Sid", "Sidas", "King Julien", "Karalius Džuljenas"],
+        ["Puss in Boots", "Batuotas katinas", "Garfield", "Garfildas"],
+        ["Scrat", "Skretas", "Winnie the Pooh", "Mikė Pūkuotukas"],
+        ["SpongeBob", "Kempiniukas", "Minion", "Pakalikas"],
+        ["Homer Simpson", "Homeris Simpsonas", "Fred Flintstone", "Fredas Flinstounas"],
+        ["Scooby-Doo", "Skūbis Dū", "Pluto the dog", "Šuo Plutas"],
+        ["Pumbaa", "Pumba", "Po the panda", "Panda Po"],
+        ["Donald Duck", "Antulis Donaldas", "Daffy Duck", "Antinas Dafis"],
+        ["Olaf", "Olafas", "Casper", "Vaiduokliukas Kasparas"]
+      ]
+    },
+    {
+      "en": "On stage",
+      "lt": "Scenoje",
+      "pairs": [
+        ["Karaoke", "Karaokė", "Eurovision", "Eurovizija"],
+        ["Ventriloquist", "Pilvakalbys", "Mime", "Mimas"],
+        ["Hypnotist", "Hipnotizuotojas", "Magician", "Iliuzionistas"],
+        ["Comedian", "Komikas", "Clown", "Klounas"],
+        ["Beatboxing", "Bitboksas", "Rapping", "Repavimas"],
+        ["Belly dance", "Pilvo šokis", "Breakdancing", "Breikas"]
+      ]
+    },
+    {
+      "en": "Unusual objects",
+      "lt": "Neįprasti daiktai",
+      "pairs": [
+        ["Lie detector", "Melo detektorius", "Metal detector", "Metalo detektorius"],
+        ["Karaoke microphone", "Karaokės mikrofonas", "Megaphone", "Megafonas"],
+        ["Disco ball", "Diskotekos gaublys", "Lava lamp", "Lavos lempa"],
+        ["Selfie stick", "Asmenukių lazda", "Tripod", "Trikojis"],
+        ["Mechanical bull", "Mechaninis bulius", "Bouncy castle", "Pripučiamas batutas"],
+        ["Confetti cannon", "Konfeti patranka", "Smoke machine", "Dūmų mašina"]
+      ]
+    },
+    {
+      "en": "Strange encounters",
+      "lt": "Keisti susitikimai",
+      "pairs": [
+        ["Yeti", "Sniego žmogus", "Loch Ness Monster", "Loch Neso pabaisa"],
+        ["UFO", "NSO", "Flying carpet", "Skraidantis kilimas"],
+        ["Fortune teller", "Būrėja", "Astrologer", "Astrologas"],
+        ["Invisible man", "Nematomas žmogus", "Chameleon", "Chameleonas"],
+        ["Genie", "Džinas", "Magic mirror", "Stebuklingas veidrodis"],
+        ["Time traveler", "Keliautojas laiku", "Mind reader", "Minčių skaitytojas"]
+      ]
+    },
+    {
+      "en": "People you remember",
+      "lt": "Įsimintini žmonės",
+      "pairs": [
+        ["Paparazzo", "Paparacas", "Private investigator", "Privatus seklys"],
+        ["Body double", "Antrininkas", "Stunt performer", "Kaskadininkas"],
+        ["Bouncer", "Apsauginis", "Ticket inspector", "Kontrolierius"],
+        ["Wedding host", "Vestuvių vedėjas", "Matchmaker", "Piršlys"],
+        ["Influencer", "Nuomonės formuotojas", "Reality TV star", "Realybės šou žvaigždė"],
+        ["Pickpocket", "Kišenvagis", "Con artist", "Aferistas"]
+      ]
+    },
+    {
+      "en": "Games and dares",
+      "lt": "Žaidimai ir iššūkiai",
+      "pairs": [
+        ["Truth or dare", "Tiesa ar drąsa", "Spin the bottle", "Butelis"],
+        ["Charades", "Šarados", "Telephone game", "Sugedęs telefonas"],
+        ["Twister", "Tvisteris", "Limbo", "Limbo šokis"],
+        ["Escape room", "Pabėgimo kambarys", "Haunted house", "Siaubo kambarys"],
+        ["Food fight", "Maisto mūšis", "Water balloon fight", "Vandens balionų mūšis"],
+        ["Bull riding", "Rodeo", "Sumo wrestling", "Sumo imtynės"]
+      ]
+    }
+  ],
+  "Characters": [
+    {
+      "en": "Screen heroes",
+      "lt": "Ekrano herojai",
+      "pairs": [
+        ["Harry Potter", "Haris Poteris", "Hermione Granger", "Hermiona Įkyrėlė"],
+        ["Gandalf", "Gendalfas", "Dumbledore", "Dumbldoras"],
+        ["Batman", "Betmenas", "Superman", "Supermenas"],
+        ["Spider-Man", "Žmogus-voras", "Iron Man", "Geležinis žmogus"],
+        ["Hulk", "Halkas", "Thor", "Toras"],
+        ["Darth Vader", "Dartas Veideris", "Yoda", "Joda"],
+        ["Jack Sparrow", "Džekas Žvirblis", "Captain Hook", "Kapitonas Kablys"],
+        ["James Bond", "Džeimsas Bondas", "Indiana Jones", "Indiana Džounsas"],
+        ["Mr. Bean", "Ponas Bynas", "Kevin McCallister", "Kevinas Makalisteris"],
+        ["Mario", "Mario", "Luigi", "Luidžis"]
+      ]
+    },
+    {
+      "en": "Fairy tales and legends",
+      "lt": "Pasakos ir legendos",
+      "pairs": [
+        ["Little Red Riding Hood", "Raudonkepuraitė", "The Big Bad Wolf", "Piktasis vilkas"],
+        ["Cinderella", "Pelenė", "Snow White", "Snieguolė"],
+        ["Sleeping Beauty", "Miegančioji gražuolė", "Rapunzel", "Auksaplaukė"],
+        ["Pinocchio", "Pinokis", "Buratino", "Buratinas"],
+        ["The Little Mermaid", "Undinėlė", "The Frog Prince", "Varlius princas"],
+        ["Hansel", "Jonukas", "Gretel", "Grytutė"],
+        ["Santa Claus", "Kalėdų Senelis", "Rudolph", "Elnias Rudolfas"],
+        ["Tooth Fairy", "Dantukų fėja", "Easter Bunny", "Velykų zuikis"],
+        ["Robin Hood", "Robinas Hudas", "Zorro", "Zoro"],
+        ["The Ugly Duckling", "Bjaurusis ančiukas", "Thumbelina", "Coliukė"]
+      ]
+    }
+  ],
+  "TV shows": [
+    {
+      "en": "Lithuanian TV series",
+      "lt": "Lietuviški serialai",
+      "pairs": [
+        ["Moterys meluoja geriau", "Moterys meluoja geriau", "Nekviesta meilė", "Nekviesta meilė"],
+        ["Giminės", "Giminės", "Atžalos", "Atžalos"],
+        ["Nemylimi", "Nemylimi", "Rimti reikalai", "Rimti reikalai"],
+        ["Rezidentai", "Rezidentai", "Kaimynai", "Kaimynai"],
+        ["Pasmerkti", "Pasmerkti", "Gaujų karai", "Gaujų karai"],
+        ["Garbės kuopa", "Garbės kuopa", "Laisvės kaina", "Laisvės kaina"]
+      ]
+    },
+    {
+      "en": "TV comedies",
+      "lt": "Komedijos",
+      "pairs": [
+        ["Friends", "Draugai", "How I Met Your Mother", "Kaip aš susipažinau su jūsų mama"],
+        ["The Office", "Biuras", "Brooklyn Nine-Nine", "Bruklino devynetas"],
+        ["The Big Bang Theory", "Didžiojo sprogimo teorija", "Young Sheldon", "Jaunasis Šeldonas"],
+        ["Married... with Children", "Vedęs ir turi vaikų", "Modern Family", "Moderni šeima"],
+        ["ALF", "Alfas", "Full House", "Pilna troba"],
+        ["Two and a Half Men", "Du su puse vyro", "The Fresh Prince of Bel-Air", "Bel Airo princas"]
+      ]
+    },
+    {
+      "en": "TV adventures and mysteries",
+      "lt": "Nuotykiai ir paslaptys",
+      "pairs": [
+        ["Stranger Things", "Keisti dalykai", "Wednesday", "Trečiadienė"],
+        ["Sherlock", "Šerlokas", "Agatha Christie’s Poirot", "Agatos Kristi Puaro"],
+        ["Game of Thrones", "Sostų karai", "The Witcher", "Raganius"],
+        ["Prison Break", "Kalėjimo bėgliai", "Money Heist", "Popieriaus namai"],
+        ["Lost", "Dingę", "The Walking Dead", "Vaikštantys numirėliai"],
+        ["Knight Rider", "Ratuotas riteris", "The A-Team", "A komanda"],
+        ["Walker, Texas Ranger", "Volkeris, Teksaso reindžeris", "Cobra 11", "Kobra 11"],
+        ["House M.D.", "Daktaras Hausas", "Grey’s Anatomy", "Grei anatomija"],
+        ["The X-Files", "X failai", "Twin Peaks", "Tvin Pyksas"],
+        ["Breaking Bad", "Bręstantis blogis", "Better Call Saul", "Geriau skambink Solui"]
+      ]
+    },
+    {
+      "en": "Animated series",
+      "lt": "Animaciniai serialai",
+      "pairs": [
+        ["The Simpsons", "Simpsonai", "Family Guy", "Šeimos bičas"],
+        ["Tom and Jerry", "Tomas ir Džeris", "Looney Tunes", "Linksmosios melodijos"],
+        ["DuckTales", "Ančiukų istorijos", "Chip ’n Dale Rescue Rangers", "Čipas ir Deilas skuba į pagalbą"],
+        ["The Flintstones", "Flinstounai", "The Jetsons", "Džetsonai"],
+        ["Pokémon", "Pokemonai", "Digimon", "Digimonai"],
+        ["Dragon Ball Z", "Drakonų kova Z", "Naruto", "Narutas"],
+        ["Peppa Pig", "Kiaulytė Pepa", "Masha and the Bear", "Maša ir Lokys"],
+        ["Teenage Mutant Ninja Turtles", "Vėžliukai nindzės", "Ninjago", "Nindžiago"]
+      ]
+    }
+  ]
+}

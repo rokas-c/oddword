@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const Game = require('../lib/game.cjs');
+const groupedPacks=require('../lib/family.json');
 
 function room(n=0) {
   const game = new Game();
@@ -15,8 +16,13 @@ test('Both languages cover every card and theme without revealing other roles',(
   for(const wordLang of ['en','lt']){
     host('wordLang',{wordLang});
     host('mode',{mode:'Related Word'});
-    for(let i=0;i<150;i++){
+    const pairCount=150+Object.values(groupedPacks).flat().flatMap(group=>group.pairs).length;
+    const dealt=new Set();
+    for(let i=0;i<pairCount;i++){
       host('start');
+      const key=[...game.words].sort().join('|');
+      assert.ok(!dealt.has(key));
+      dealt.add(key);
       const cards=game.players.map(p=>game.view(p.token,false));
       assert.equal(new Set(cards.map(s=>s.otherWord)).size,2);
       assert.ok(cards.every(s=>s.otherWord && !s.otherWords && !s.otherTheme));
@@ -33,6 +39,116 @@ test('Both languages cover every card and theme without revealing other roles',(
   }
 });
 
+for (const [pack,groups] of Object.entries(groupedPacks)) test(pack+' deals every pair once, with matching translations and specific themes',()=>{
+  const included=pack==='Characters' ? groups.concat(groupedPacks['Party mix'].filter(g=>g.en==='Cartoon characters')) : groups;
+  for (const language of ['en','lt']){
+    const {game,host}=room(3);
+    host('wordLang',{wordLang:language});
+    host('pack',{pack});
+    const remaining=new Map();
+    for(const group of included) for(const [a,b,c,d] of group.pairs){
+      for(const [word,translation] of [[a,b],[c,d]]) {
+        assert.ok(word.length<=48 && translation.length<=48);
+        assert.ok(!remaining.has(word));
+        remaining.set(word,{translation,group});
+      }
+    }
+    const pairCount=pack==='Party mix'?40:30;
+    assert.equal(remaining.size,pairCount*2);
+    for(let i=0;i<pairCount;i++){
+      host('start');
+      const spy=game.players.find(p=>p.id===game.impostor);
+      game.order=[spy.id,...game.order.filter(id=>id!==spy.id)];
+      const card=game.view(spy.token,false);
+      game.mode='Related Word';
+      for(const player of [spy,game.players.find(p=>p!==spy)]){
+        const {word,otherWord}=game.view(player.token,false);
+        const [en,lt]=language==='en'?[word,otherWord]:[otherWord,word];
+        const entry=remaining.get(en);
+        assert.equal(entry.translation,lt);
+        assert.equal(card.theme,entry.group[language]);
+        remaining.delete(en);
+      }
+      game.mode='No Word';
+      host('lobby');
+    }
+    assert.equal(remaining.size,0);
+  }
+});
+
+test('A sleeping phone is flagged only for the host until it reconnects',()=>{
+  const {game}=room(3);
+  game.players[0].seen=Date.now()-21000;
+  assert.ok(game.view(null,true).players[0].away);
+  assert.equal(game.view('t1',false).players[0].away,false);
+  game.view('t0',false);
+  assert.equal(game.view(null,true).players[0].away,false);
+});
+
+test('A fresh deck cycle never immediately repeats the previous pair',()=>{
+  const {game,host}=room(3);
+  host('pack',{pack:'Movies'});
+  host('start');
+  for(let i=0;i<60;i++){
+    const previous=game.lastPair;
+    host('redeal');
+    assert.notEqual(game.lastPair,previous);
+  }
+});
+
+test('Only the host can redeal before the first vote and the previous turn becomes stale',()=>{
+  const {game,host,play}=room(3);
+  host('pack',{pack:'Party mix'});
+  host('clueRounds',{clueRounds:1});
+  assert.throws(()=>host('redeal'));
+  host('start');
+  const before=game.view(null,true);
+  const original=game.words.slice().sort();
+  play(game.players[0],'peek');
+  assert.throws(()=>play(game.players[0],'redeal'));
+  host('redeal');
+  const after=game.view(null,true);
+  assert.equal(after.deal,before.deal+1);
+  assert.notDeepEqual(game.words.slice().sort(),original);
+  assert.deepEqual(after.seenCards,[]);
+  assert.equal(after.pack,'Party mix');
+  assert.throws(()=>play(game.players.find(p=>p.id===after.speaker),'done',{revision:before.revision}));
+  for(const id of after.order) play(game.players.find(p=>p.id===id),'done');
+  assert.throws(()=>host('redeal'));
+  for(let i=0;i<3;i++) play(game.players[i],'vote',{id:game.players[(i+1)%3].id});
+  host('next');
+  assert.throws(()=>host('redeal'));
+  host('lobby');
+  assert.deepEqual(game.score,{Group:0,Impostor:0});
+});
+
+test('Wins count once, survive rematches and stay separate from bot tests',()=>{
+  const {game,host,play}=room(3);
+  host('start');
+  game.eliminate(game.impostor);
+  assert.deepEqual(game.score,{Group:0,Impostor:0});
+  host('skip');
+  assert.throws(()=>host('skip'));
+  assert.deepEqual(game.view(null,true).score,{Group:1,Impostor:0});
+  host('start');
+  assert.throws(()=>host('resetScore'));
+  game.eliminate(game.players.find(p=>p.id!==game.impostor).id);
+  assert.deepEqual(game.view('t0',false).score,{Group:1,Impostor:1});
+  host('lobby');
+  host('devOn');
+  assert.deepEqual(game.score,{Group:0,Impostor:0});
+  host('mode',{mode:'Related Word'});
+  host('start');
+  game.eliminate(game.impostor);
+  assert.deepEqual(game.score,{Group:1,Impostor:0});
+  host('devOff');
+  assert.deepEqual(game.score,{Group:1,Impostor:1});
+  assert.throws(()=>play(game.players[0],'resetScore'));
+  host('resetScore');
+  assert.deepEqual(game.score,{Group:0,Impostor:0});
+  assert.equal(game.players.length,3);
+});
+
 test('A translated final guess counts and the reveal shows only the group word',()=>{
   const {game,host,play}=room(3);
   host('start');
@@ -41,6 +157,7 @@ test('A translated final guess counts and the reveal shows only the group word',
   game.eliminate(spy.id);
   play(spy,'guess',{guess:'krepsinis'});
   assert.equal(game.winner,'Impostor');
+  assert.deepEqual(game.score,{Group:0,Impostor:1});
   assert.deepEqual(game.view(null,true).otherWords,['Krepšinis']);
 });
 
