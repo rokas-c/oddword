@@ -3,7 +3,20 @@ const $ = s=>document.querySelector(s);
 const host = location.pathname === '/host';
 const prefix = host ? '/host' : '';
 const box = $('#game'), dialog = $('dialog');
-let language = localStorage.getItem('oddword.ui')==='lt' ? 'lt' : 'en';
+let language = 'en';
+// A new room starts in English. A phone may override the room in this tab.
+function syncLanguage(next) {
+  if (host) {
+    if (next.phase==='lobby' || next.roomId!==state?.roomId) language=next.wordLang;
+    return;
+  }
+  const saved = sessionStorage.getItem('oddword.language');
+  const key = next.roomId+'/'+next.wordLang+'/';
+  language=next.wordLang;
+  if (saved===key+'lt' || saved===key+'en') language=saved.slice(key.length);
+  else if (saved) sessionStorage.removeItem('oddword.language');
+}
+const localized = (original,translation)=>language===state.wordLang ? original : translation ?? original;
 const t = text=>language==='lt' && Object.hasOwn(lithuanian,text) ? lithuanian[text] : text;
 const wordLanguage = code=>code==='lt'?'Lietuvių':'English';
 let state, previous, reading = false, writing = false, again = false, urlIndex = 0;
@@ -80,12 +93,25 @@ function confirmDo(title,detail,label,action,id) {
   modal('<h2>'+title+'</h2><p>'+detail+'</p>'+btn('confirm',label)+btn('dismiss',t('Cancel'),'plain'));
 }
 function help() {
-  modal(`<h2>${t('How to play')}</h2><ol>
-    ${t('<li><b>Get together.</b> Connect 3–16 players to the same Wi-Fi network.</li>')}
-    ${t('<li><b>Check your card.</b> Everyone shares one word except the impostor. In No Word they see their role. In Related Word they get a similar word without a role label.</li>')}
-    ${t('<li><b>Take turns.</b> The host picks how many rounds to play before each vote. Each round, give one new one-word clue out loud and tap Done speaking. In No Word, an impostor going first sees the theme.</li>')}
-    ${t('<li><b>Vote on your phone.</b> After the last clue, vote someone out. A tie can go to a runoff. If the game continues, keep your card for the next set of rounds.</li>')}
-    ${t('<li><b>Catch the impostor</b> before only two remain. In No Word, a caught impostor gets one guess to steal the win. Keep quiet until the reveal!</li>')}</ol>`+btn('dismiss',t('Got it')));
+  const related=state?.mode==='Related Word';
+  const rounds=state?.clueRounds || 3;
+  const clues=language==='lt' ? (rounds===1?'1 užuominą':rounds===10?'10 užuominų':rounds+' užuominas')
+    : rounds+(rounds===1?' clue':' clues');
+  const steps=[
+    [t('Look at your card'), t('Tap your card on your phone. Keep it secret. Tap again to hide it.')],
+    [t('Say one word'), t('When your name appears, give one clue out loud. Never say the secret word. Then tap Done speaking.')],
+    [t('Vote on your phone'), t('Before voting, each person gives ')+clues+t(', one per turn. Pick the person whose clues fit least.')]
+  ];
+  const role=related ? t('One person has a similar word. Nobody knows for sure who the impostor is.')
+    : t('Everyone gets the same word except the impostor. If that’s you, listen and try to fit in. If you go first, use the theme on your card.');
+  const ending=related ? t('Vote out the impostor to win.') : t('If caught, the impostor gets one guess. Stay quiet! If they guess the word, they win. Otherwise the group wins.');
+  modal('<h2>'+t('How to play')+'</h2><p class="goal">'+t('Find the impostor before only two players remain.')+'</p>'+
+    '<p>'+role+'</p><ol>'+steps.map(([title,text],i)=>'<li><strong>'+title+'</strong>'+text+
+    (i===1?'<div class="example">'+t('Example: Your card says “Sea”. You could say “waves”. Someone else might say “salt”.')+'</div>':'')+'</li>').join('')+
+    '</ol><details><summary>'+t('What happens after the vote?')+'</summary><p>'+ending+'</p><p>'+
+    t('If the wrong person is out, keep your cards and play on. If only two are left, the impostor wins. A tie can lead to another vote.')+
+    '</p></details>'+btn('dismiss',t('Got it')),'guide');
+  dialog.scrollTop=0;
 }
 function roundCount(n) {
   if (language==='lt') return n+(n===1?' ratas':n===10?' ratų':' ratai');
@@ -101,7 +127,7 @@ function chooseSetting(kind) {
   }
   if (kind==='wordLang') {
     const options=['en','lt'].map(code=>'<button data-act="deck" data-lang="'+code+'" aria-pressed="'+(state.wordLang===code)+'"><strong>'+wordLanguage(code)+'</strong>'+(state.wordLang===code?icon('check'):'')+'</button>');
-    return modal('<h2>'+t('Word language')+'</h2><p>'+t('Everyone gets cards in this language. Each player can switch their own menus with EN or LT.')+'</p><div class="choices">'+options.join('')+'</div>');
+    return modal('<h2>'+t('Room language')+'</h2><p>'+t('Choose the default language for the whole room. Players can translate their own cards and menus with EN or LT.')+'</p><div class="choices">'+options.join('')+'</div>');
   }
   const modes=kind==='mode';
   const choices=modes?['No Word','Related Word']:state.packs;
@@ -199,7 +225,7 @@ document.addEventListener('keydown',e=>{
 function lobby() {
   const {players,max} = state, n=players.length;
   const need = n===1 ? t('2 more players needed') : n===2 ? t('1 more player needed') : t('Everyone in?');
-  const selector = '<div class="settings">'+picker('mode',t('Mode'),'eye')+picker('clueRounds',t('Before each vote'),'rounds')+picker('pack',t('Word pack'),'pack')+picker('wordLang',t('Words'),'globe')+'</div>';
+  const selector = '<div class="settings">'+picker('mode',t('Mode'),'eye')+picker('clueRounds',t('Before each vote'),'rounds')+picker('pack',t('Word pack'),'pack')+picker('wordLang',t('Room language'),'globe')+'</div>';
   return '<div class="lobby">'+qrCard()+'<section class="card room"><div class="roomTitle"><h2>'+icon('users')+` ${t('Players')}</h2><span class="badge">`+n+' / '+max+'</span></div>'+
     (n?roster(players,'lobby')+'<p class="need">'+need+'</p>':'<div class="empty">'+crew+`<h3>${t('Waiting for players')}<span class="dots">...</span></h3><p>${t('3–16 players')}</p></div>`)+
     selector+btn('start',icon('play')+t('Start game'),'primary',n<3)+'</section></div>';
@@ -210,7 +236,8 @@ function join() {
     btn('join',t('Join game ')+icon('arrow'))+'</form>';
 }
 function playing() {
-  const {phase,players,me,turn,order,tied,tally,winner,impostor,words} = state;
+  const {phase,players,me,turn,order,tied,tally,winner,impostor} = state;
+  const words=localized(state.words,state.otherWords);
   const alive = players.filter(p=>!p.out);
   const player=me && who(me);
   const out=player?.out;
@@ -221,12 +248,13 @@ function playing() {
   if (phase==='guess') {
     const mine=me===impostor;
     return `<span class="badge">${t('Impostor caught')}</span><h2>${t('One last guess!')}</h2>`+avatar(who(impostor))+
-      (mine?`<p>${t('Guess the group’s word to steal the win.')}`+(state.wordLang==='lt'?` ${t('Lithuanian accents are optional.')}`:'')+`</p><form id="guessForm"><label for="guess">${t('Your guess')}</label><input id="guess" maxlength="48" autocomplete="off" placeholder="${t('Enter one word')}" required>`+btn('guess',t('Review guess ')+icon('arrow'))+'</form>':
+      (mine?`<p>${t('Guess the group’s word to steal the win.')}`+(language==='lt'?` ${t('Lithuanian accents are optional.')}`:'')+`</p><form id="guessForm"><label for="guess">${t('Your guess')}</label><input id="guess" maxlength="48" autocomplete="off" placeholder="${t('Enter one word')}" required>`+btn('guess',t('Review guess ')+icon('arrow'))+'</form>':
       '<h3>'+nameOf(impostor)+`${t(' is the impostor.')}</h3><p>${t('Keep the word quiet while they guess on their phone.')}</p>`+
       (host?btn('skip',t('Skip guess'),'primary')+reset:`<p>${t('Waiting for their guess…')}</p>`));
   }
   if (phase==='end') {
-    const second=words.length===2?`${t('Impostor word')}<h3>`+esc(words[1])+'</h3>':state.guess===null?`${t('Impostor')}<h3>${t('Survived')}</h3>`:`${t('Last guess')}<h3>`+esc(state.guess||t('Skipped'))+'</h3>';
+    const guess=localized(state.guess,state.otherGuess);
+    const second=words.length===2?`${t('Impostor word')}<h3>`+esc(words[1])+'</h3>':guess===null?`${t('Impostor')}<h3>${t('Survived')}</h3>`:`${t('Last guess')}<h3>`+esc(guess||t('Skipped'))+'</h3>';
     return `<span class="badge">${t('Game over')}</span><h2>`+(winner==='Impostor'?t('Impostor wins!'):t('Group wins!'))+'</h2><div class="culprit">'+avatar(who(impostor))+`<span>${t('Impostor')}</span><h3>`+nameOf(impostor)+'</h3></div>'+
       (state.guess && winner==='Impostor'?`<p>${t('A correct guess stole the win!')}</p>`:'')+
       `<div class="answers"><div>${t('Group word')}<h3>`+esc(words[0])+'</h3></div><div>'+second+'</div></div>'+
@@ -257,7 +285,7 @@ function playing() {
     const last=position===order.length-1;
     const next=last && state.clueRound===state.clueRounds?null:who(order[(position+1)%order.length]);
     if (mine) {
-      content+=`<p>${t('Say one clue word out loud, then tap below.')}</p>`+btn('done',t('Done speaking ')+icon('arrow'),'primary handoff');
+      content+=`<p>${t('Give one clue out loud. Keep the secret word to yourself.')}</p>`+btn('done',t('Done speaking ')+icon('arrow'),'primary handoff');
     }
     const upNext=next?(last?t('Next round starts with '):t('Up next · '))+esc(next.name)+(next.id===me?t(' (you)'):''):t('Voting opens after this clue');
     content+='<p class="upNext">'+upNext+'</p>';
@@ -286,8 +314,9 @@ function render() {
   if (host && isLobby) box.innerHTML=lobby();
   else {
     let html;
-    if (!host && !state.me) html=join();
-    else if (isLobby) html=avatar(who(state.me))+`<h2>${t('You’re in!')}</h2><span class="badge">`+t(state.mode)+' · '+esc(t(state.pack))+' · '+wordLanguage(state.wordLang)+`</span><p>${t('Before each vote')} · ${roundCount(state.clueRounds)}</p><p>${t('Waiting for the host to start.')}</p>`+roster(state.players,'lobby')+'<div class="actions">'+btn('rename',t('Edit name'),'plain')+btn('leave',t('Leave lobby'),'plain')+'</div>';
+    const guide=btn('help',icon('help')+t('How to play'),'learn');
+    if (!host && !state.me) html=join()+(isLobby?guide:'');
+    else if (isLobby) html=avatar(who(state.me))+`<h2>${t('You’re in!')}</h2><span class="badge">`+t(state.mode)+' · '+esc(t(state.pack))+' · '+wordLanguage(language)+`</span><p>${t('Before each vote')} · ${roundCount(state.clueRounds)}</p><p>${t('Waiting for the host to start.')}</p>`+guide+roster(state.players,'lobby')+'<div class="actions">'+btn('rename',t('Edit name'),'plain')+btn('leave',t('Leave lobby'),'plain')+'</div>';
     else html=playing();
     box.innerHTML='<section class="card single">'+html+'</section>';
   }
@@ -317,6 +346,10 @@ async function refresh() {
     $('#offline').hidden=true;
     if (writing || raw===previous) return;
     const next=JSON.parse(raw);
+    const oldLanguage=language;
+    syncLanguage(next);
+    const changed=oldLanguage!==language;
+    if(changed) $('#toast').hidden=true;
     if (state) {
       if (next.revision!==state.revision || state.me!==next.me) {
         if (dialog.open && (state.phase!==next.phase || dialog.querySelector('[data-act=confirm]'))) dialog.close();
@@ -328,10 +361,13 @@ async function refresh() {
       if (next.phase!==state.phase || myTurn) window.scrollTo(0,0);
       if (state.me && !next.me) toast(t('You left the room.'));
     }
-    if (!host && !next.me && state && !state.me && state.phase===next.phase && state.full===next.full && previous) {
+    if (!changed && !dialog.open && !host && !next.me && state && !state.me && state.phase===next.phase && state.full===next.full && previous) {
       state=next; previous=raw; return;
     }
+    const guideChanged=changed || next.mode!==state?.mode || next.clueRounds!==state?.clueRounds;
     state=next;
+    if (guideChanged && dialog.open && dialog.classList.contains('guide')) help();
+    else if (changed && dialog.open) dialog.close();
     if (host && !state.urls[urlIndex]) urlIndex=0;
     render();
     previous=raw;
@@ -390,10 +426,12 @@ document.addEventListener('click',async e=>{
   if (audio?.state==='suspended') audio.resume();
   if (act==='language') {
     const next=button.dataset.lang;
+    if (!state || writing) return;
+    if (host && state.phase==='lobby' && next!==state.wordLang) return send('wordLang',{wordLang:next});
     if (language===next) return;
     const guess=$('#guess')?.value;
     language=next;
-    localStorage.setItem('oddword.ui',language);
+    if (!host) sessionStorage.setItem('oddword.language',state.roomId+'/'+state.wordLang+'/'+language);
     $('#toast').hidden=true;
     if (state) render(); else header();
     if ($('#guess')) $('#guess').value=guess||'';
@@ -449,8 +487,8 @@ document.addEventListener('click',async e=>{
   if (act==='peek') {
     if (button.classList.contains('revealed')) return hideWord();
     button.classList.add('revealed');
-    const theme=state.theme?`<span class="theme">${t('Theme · ')}`+esc(state.theme)+'</span>':'';
-    button.innerHTML='<strong>'+(state.bluff?t('You’re the impostor!'):esc(state.word))+'</strong>'+theme+`<small>${t('Tap to hide')}</small>`;
+    const theme=state.theme?`<span class="theme">${t('Theme · ')}`+esc(localized(state.theme,state.otherTheme))+'</span>':'';
+    button.innerHTML='<strong>'+(state.bluff?t('You’re the impostor!'):esc(localized(state.word,state.otherWord)))+'</strong>'+theme+`<small>${t('Tap to hide')}</small>`;
     peekTimer=setTimeout(hideWord,6000);
     if (state.phase==='clues') {
       // Recording a peek must not redraw the card while it's visible.

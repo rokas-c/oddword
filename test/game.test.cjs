@@ -10,6 +10,40 @@ function room(n=0) {
   return {game,host,play};
 }
 
+test('Both languages cover every card and theme without revealing other roles',()=>{
+  const {game,host}=room(3);
+  for(const wordLang of ['en','lt']){
+    host('wordLang',{wordLang});
+    host('mode',{mode:'Related Word'});
+    for(let i=0;i<150;i++){
+      host('start');
+      const cards=game.players.map(p=>game.view(p.token,false));
+      assert.equal(new Set(cards.map(s=>s.otherWord)).size,2);
+      assert.ok(cards.every(s=>s.otherWord && !s.otherWords && !s.otherTheme));
+      for(const s of cards) if(s.word==='Basketball') assert.equal(s.otherWord,'Krepšinis');
+      game.mode='No Word';
+      const spy=game.players.find(p=>p.id===game.impostor);
+      game.order=[spy.id,...game.order.filter(id=>id!==spy.id)];
+      const card=game.view(spy.token,false);
+      assert.ok(card.otherTheme && !card.otherWord && !card.otherWords);
+      assert.equal(game.view(null,true).otherWord,undefined);
+      game.mode='Related Word';
+      host('lobby');
+    }
+  }
+});
+
+test('A translated final guess counts and the reveal shows only the group word',()=>{
+  const {game,host,play}=room(3);
+  host('start');
+  game.words=['Basketball','Soccer'];
+  const spy=game.players.find(p=>p.id===game.impostor);
+  game.eliminate(spy.id);
+  play(spy,'guess',{guess:'krepsinis'});
+  assert.equal(game.winner,'Impostor');
+  assert.deepEqual(game.view(null,true).otherWords,['Krepšinis']);
+});
+
 test('Starting requires at least three players, including in dev mode',()=>{
   for (const n of [0,1,2]) {
     const {game,host}=room(n);

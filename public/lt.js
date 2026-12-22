@@ -1,6 +1,24 @@
 'use strict';
-// Only UI strings are translated. Names, cards and guesses must stay unchanged.
+// Card translations come from the server. Keep player names and guesses unchanged.
 const lithuanian = {
+  "Look at your card": "Pažiūrėk į kortelę",
+  "Tap your card on your phone. Keep it secret. Tap again to hide it.": "Paliesk kortelę, įsimink žodį ir vėl ją paslėpk. Niekam nerodyk.",
+  "Say one word": "Pasakyk vieną žodį",
+  "When your name appears, give one clue out loud. Never say the secret word. Then tap Done speaking.": "Kai tavo eilė, garsiai pasakyk užuominą ir spausk „Pasakiau“. Slapto žodžio neištark!",
+  "Vote on your phone": "Balsuok telefone",
+  "Before voting, each person gives ": "Kiekvienas pasako ",
+  ", one per turn. Pick the person whose clues fit least.": ", po vieną per ratą. Tada pasirink, ką įtari.",
+  "One person has a similar word. Nobody knows for sure who the impostor is.": "Vienas žmogus gauna panašų, bet kitą žodį. Jis ir yra apsimetėlis, nors pats to nežino. Klausykis, kieno užuominos netinka.",
+  "Everyone gets the same word except the impostor. If that’s you, listen and try to fit in. If you go first, use the theme on your card.": "Visi žino tą patį žodį, išskyrus apsimetėlį. Jei tai tu, klausykis kitų ir bandyk pritapti. Jei kalbi pirmas, matysi temą.",
+  "Vote out the impostor to win.": "Jei išbalsuojate apsimetėlį, laimi komanda.",
+  "If caught, the impostor gets one guess. Stay quiet! If they guess the word, they win. Otherwise the group wins.": "Išbalsuotas apsimetėlis gali vieną kartą spėti žodį. Neišduok jo! Jei atspėja, laimi jis. Jei neatspėja, laimi komanda.",
+  "Find the impostor before only two players remain.": "Atpažinkite ir išbalsuokite apsimetėlį!",
+  "Example: Your card says “Sea”. You could say “waves”. Someone else might say “salt”.": "Jei žodis „Jūra“, tu gali sakyti „bangos“, o kitas – „druska“.",
+  "What happens after the vote?": "Kas vyksta po balsavimo?",
+  "If the wrong person is out, keep your cards and play on. If only two are left, the impostor wins. A tie can lead to another vote.": "Jei išbalsavote nekaltą žmogų, likusieji žaidžia toliau su tomis pačiomis kortelėmis. Jei liko tik du žaidėjai, laimi apsimetėlis. Jei balsų po lygiai, galite balsuoti dar kartą.",
+  "Choose the default language for the whole room. Players can translate their own cards and menus with EN or LT.": "Pasirink viso kambario kalbą. Žaidėjai savo telefonuose gali pasikeisti kortelių ir meniu kalbą mygtukais EN ir LT.",
+  "Give one clue out loud. Keep the secret word to yourself.": "Garsiai pasakyk vieno žodžio užuominą. Paties slapto žodžio neištark.",
+  "Room language": "Žaidimo kalba",
   "Host screen": "Vedėjo ekranas",
   "Tap to see your card": "Paliesk kortelę",
   "Toggle fullscreen": "Viso ekrano režimas",
@@ -66,7 +84,6 @@ const lithuanian = {
   ", your turn!": " – tavo eilė!",
   "Who’s the impostor?": "Kas apsimetėlis?",
   "You’re out. Watch the rest of the game.": "Iškritai. Gali stebėti žaidimą.",
-  "Say one clue word out loud, then tap below.": "Garsiai pasakyk vieną žodį ir spausk mygtuką.",
   "Done speaking ": "Pasakiau ",
   "Next round starts with ": "Kitą ratą pradės ",
   "Up next · ": "Toliau kalbės · ",
@@ -158,11 +175,6 @@ const lithuanian = {
   "Screenshot mode. Press Shift + S to return.": "Pavyzdinis vaizdas. Grįžk paspaudęs Shift + S.",
   "Guess the group’s word to steal the win.": "Atspėk kitų žaidėjų žodį ir laimėk!",
   "Lithuanian accents are optional.": "Gali rašyti ir be lietuviškų raidžių.",
-  "<li><b>Get together.</b> Connect 3–16 players to the same Wi-Fi network.</li>": "<li><b>Prisijunkite.</b> Žaisti gali 3–16 žaidėjų. Visi prisijunkite prie to paties tinklo.</li>",
-  "<li><b>Check your card.</b> Everyone shares one word except the impostor. In No Word they see their role. In Related Word they get a similar word without a role label.</li>": "<li><b>Pažiūrėkite į savo korteles.</b> Visi, išskyrus apsimetėlį, gauna tą patį žodį. Pasirinkus „Be žodžio“, apsimetėlis mato savo vaidmenį. Pasirinkus „Panašus žodis“, jis gauna kitą žodį ir savo vaidmens nežino.</li>",
-  "<li><b>Take turns.</b> The host picks how many rounds to play before each vote. Each round, give one new one-word clue out loud and tap Done speaking. In No Word, an impostor going first sees the theme.</li>": "<li><b>Kalbėkite paeiliui.</b> Vedėjas pasirenka ratų skaičių prieš balsavimą. Per kiekvieną ratą pasakykite po naują vieno žodžio užuominą ir spauskite „Pasakiau“. Jei pradeda apsimetėlis be žodžio, jis mato temą.</li>",
-  "<li><b>Vote on your phone.</b> After the last clue, vote someone out. A tie can go to a runoff. If the game continues, keep your card for the next set of rounds.</li>": "<li><b>Balsuokite telefonuose.</b> Po paskutinės užuominos išbalsuokite įtartiniausią žaidėją. Jei balsai pasiskirsto po lygiai, galite balsuoti dar kartą. Jei žaidimas tęsiasi, kortelės lieka tos pačios.</li>",
-  "<li><b>Catch the impostor</b> before only two remain. In No Word, a caught impostor gets one guess to steal the win. Keep quiet until the reveal!</li>": "<li><b>Pričiupkite apsimetėlį.</b> Jei jis lieka tarp paskutinių dviejų žaidėjų, jis laimi. Žaidžiant „Be žodžio“, net ir išbalsuotas apsimetėlis gali laimėti, jei iš karto atspėja slaptą žodį.</li>",
   "That action is no longer available.": "Šio veiksmo atlikti nebegalima.",
   "At least three players are required.": "Reikia bent trijų žaidėjų.",
   "Wait for the first vote.": "Palauk, kol kas nors balsuos.",
@@ -195,7 +207,5 @@ const lithuanian = {
   "Wild cards": "Įvairenybės",
   "Words": "Žodžiai",
   "Display language": "Ekrano kalba",
-  "Word language": "Žodžių kalba",
-  "Everyone gets cards in this language. Each player can switch their own menus with EN or LT.": "Visi gauna žodžius šia kalba. Mygtukais EN ir LT kiekvienas gali pasirinkti savo ekrano kalbą.",
   "Connection lost. Reconnecting…": "Ryšys nutrūko. Jungiamės iš naujo…"
 };

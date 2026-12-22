@@ -2,7 +2,13 @@
 @font-face{font-family:Nunito;src:url('/nunito.woff2');font-weight:800}
 @font-face{font-family:Lilita;src:url('/lilita-one-ext.woff2');unicode-range:U+0100-024F}
 @font-face{font-family:Nunito;src:url('/nunito-ext.woff2');font-weight:800;unicode-range:U+0100-024F}
+@font-face{font-family:NunitoBlack;src:url('/nunito-black.woff2') format('woff2');font-display:swap}
+@font-face{font-family:NunitoBlack;src:url('/nunito-black-ext.woff2') format('woff2');font-display:swap;unicode-range:U+0100-024F}
 :root{--ink:#221831;--purple:#6036d4;--sun:#ffda42;--paper:#fffaf0;--pink:#ff829f;--border:3px solid var(--ink);--shadow:0 6px 0 var(--ink);--display:Lilita,Impact,sans-serif}
+/* Lilita lacks several Lithuanian glyphs. Use one face for the whole title. */
+html[lang="lt"] main,html[lang="lt"] dialog{--display:NunitoBlack,Nunito,Arial,sans-serif}
+.brand{--display:Lilita,Impact,sans-serif}
+html[lang="lt"] :is(h2,h3,.primary,.secret strong,.guide strong){line-height:1.2;letter-spacing:-.025em}
 *{box-sizing:border-box}
 html{min-height:100%;background:#6136d8}
 body{margin:0;color:var(--ink);font:800 17px/1.35 Nunito,Arial,sans-serif;min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 35%,#8d5afa,#7041e7 56%,#572ac6);isolation:isolate}
@@ -261,4 +267,24 @@ li b,li::marker{font-weight:800;color:#6635d9}
 }
 @media(max-width:420px){
   .host .label{font-size:0;gap:0}
+}
+.tool.rules,.tool.rules:hover{background:var(--sun);color:var(--ink);border-color:var(--ink);box-shadow:0 3px var(--ink)}
+.learn{width:100%;margin-top:20px;min-height:48px;background:#eee6ff;color:#492696;border:2px solid #c9b4fc;border-radius:15px;font-size:19px}
+.learn:hover{background:#e2d4ff}
+.guide{width:min(94%,600px);padding:24px clamp(17px,4vw,32px);max-height:92svh;text-align:left;font-size:17px;line-height:1.42;overscroll-behavior:contain}
+.guide h2{text-align:center;margin:0 16px 14px}
+.guide p{color:var(--ink);margin:10px 0}
+.guide .goal{padding:10px 14px;background:var(--sun);border-radius:14px;text-align:center}
+.guide ol{list-style:none;padding:0;counter-reset:guide;font-size:inherit;margin:18px 0}
+.guide li{position:relative;padding-left:44px;margin:16px 0;counter-increment:guide}
+.guide li:before{content:counter(guide);background:var(--purple);color:white;position:absolute;left:0;top:0;width:33px;height:33px;display:grid;place-items:center;border-radius:50%;font:21px var(--display)}
+.guide strong{display:block;font:22px var(--display);margin-bottom:4px}
+.guide .example{margin-top:9px;padding:12px;background:#c9f5df;border-radius:13px}
+.guide summary{padding:10px 0;cursor:pointer;color:#492696}
+.guide .dismiss{background:var(--paper);border:2px solid var(--ink)}
+@media(max-width:560px){
+  .guide{padding-top:24px;line-height:1.35}
+  .guide li{padding-left:0;margin:12px 0}
+  .guide ol{margin:12px 0}
+  .guide strong{padding-left:41px;min-height:34px;display:flex;align-items:center;font-size:21px}
 }
