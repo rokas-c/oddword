@@ -54,48 +54,38 @@
       "en": "Family movies",
       "lt": "Filmai šeimai",
       "pairs": [
-        ["Home Alone", "Vienas namuose", "How the Grinch Stole Christmas", "Kaip Grinčas Kalėdas vogė"],
-        ["The Polar Express", "Poliarinis ekspresas", "A Christmas Carol", "Kalėdų giesmė"],
-        ["Jumanji", "Džiumandži", "Night at the Museum", "Naktis muziejuje"],
-        ["Matilda", "Matilda", "Mary Poppins", "Merė Popins"],
-        ["Charlie and the Chocolate Factory", "Čarlis ir šokolado fabrikas", "Wonka", "Vonka"],
-        ["Beethoven", "Betovenas", "101 Dalmatians", "101 dalmatinas"],
-        ["The Mask", "Kaukė", "Bruce Almighty", "Briusas Visagalis"],
-        ["Mrs. Doubtfire", "Ponia Dautfajė", "The Parent Trap", "Spąstai tėvams"],
-        ["Honey, I Shrunk the Kids", "Brangioji, aš sumažinau vaikus", "Stuart Little", "Stiuartas Litlis"],
-        ["The Wizard of Oz", "Ozo šalies burtininkas", "Alice in Wonderland", "Alisa stebuklų šalyje"]
+        ["Home Alone", "Vienas namuose", "Night at the Museum", "Naktis muziejuje"],
+        ["Harry Potter", "Haris Poteris", "Charlie and the Chocolate Factory", "Čarlis ir šokolado fabrikas"],
+        ["Jumanji", "Džiumandži", "The Jungle Book", "Džiunglių knyga"],
+        ["101 Dalmatians", "101 dalmatinas", "The Mask", "Kaukė"],
+        ["Alice in Wonderland", "Alisa stebuklų šalyje", "Beauty and the Beast", "Gražuolė ir pabaisa"]
       ]
     },
     {
       "en": "Animated movies",
       "lt": "Animaciniai filmai",
       "pairs": [
-        ["Finding Nemo", "Žuviukas Nemo", "Shark Tale", "Visa tiesa apie ryklį"],
-        ["The Lion King", "Liūtas karalius", "The Jungle Book", "Džiunglių knyga"],
+        ["Finding Nemo", "Žuviukas Nemo", "The Lion King", "Liūtas karalius"],
         ["Ice Age", "Ledynmetis", "Madagascar", "Madagaskaras"],
-        ["Frozen", "Ledo šalis", "Tangled", "Ilgo plauko istorija"],
+        ["Frozen", "Ledo šalis", "Inside Out", "Išvirkščias pasaulis"],
         ["Toy Story", "Žaislų istorija", "Monsters, Inc.", "Monstrų biuras"],
         ["Kung Fu Panda", "Kung Fu Panda", "How to Train Your Dragon", "Kaip prisijaukinti slibiną"],
-        ["Cars", "Ratai", "Planes", "Lėktuvai"],
-        ["Ratatouille", "La troškinys", "Cloudy with a Chance of Meatballs", "Debesuota, numatoma mėsos kukulių kruša"],
-        ["Despicable Me", "Bjaurusis aš", "Megamind", "Megamaindas"],
-        ["Inside Out", "Išvirkščias pasaulis", "Soul", "Siela"]
+        ["Cars", "Ratai", "Ratatouille", "La troškinys"],
+        ["Despicable Me", "Bjaurusis aš", "The Incredibles", "Nerealieji"],
+        ["Zootopia", "Zootropolis", "The Secret Life of Pets", "Slaptas augintinių gyvenimas"]
       ]
     },
     {
       "en": "Big screen adventures",
       "lt": "Kino nuotykiai",
       "pairs": [
-        ["Titanic", "Titanikas", "Poseidon", "Poseidonas"],
+        ["Titanic", "Titanikas", "Pirates of the Caribbean", "Karibų piratai"],
         ["Jurassic Park", "Juros periodo parkas", "King Kong", "King Kongas"],
-        ["Star Wars", "Žvaigždžių karai", "Star Trek", "Žvaigždžių kelias"],
-        ["The Lord of the Rings", "Žiedų valdovas", "The Hobbit", "Hobitas"],
-        ["Back to the Future", "Atgal į ateitį", "The Time Machine", "Laiko mašina"],
+        ["Star Wars", "Žvaigždžių karai", "The Lord of the Rings", "Žiedų valdovas"],
         ["Avatar", "Įsikūnijimas", "The Matrix", "Matrica"],
-        ["Pirates of the Caribbean", "Karibų piratai", "Treasure Island", "Lobių sala"],
-        ["Mission: Impossible", "Neįmanoma misija", "Skyfall", "007 operacija Skyfall"],
-        ["Rocky", "Rokis", "The Karate Kid", "Karatė vaikis"],
-        ["Ghostbusters", "Vaiduoklių medžiotojai", "Men in Black", "Vyrai juodais drabužiais"]
+        ["The Avengers", "Keršytojai", "Transformers", "Transformeriai"],
+        ["Fast & Furious", "Greiti ir įsiutę", "Mission: Impossible", "Neįmanoma misija"],
+        ["Back to the Future", "Atgal į ateitį", "Ghostbusters", "Vaiduoklių medžiotojai"]
       ]
     }
   ],
@@ -105,15 +95,15 @@
       "lt": "Animacijos veikėjai",
       "pairs": [
         ["Shrek", "Šrekas", "The Grinch", "Grinčas"],
-        ["Sid", "Sidas", "King Julien", "Karalius Džuljenas"],
+        ["Sid", "Sidas", "Stitch", "Stičas"],
         ["Puss in Boots", "Batuotas katinas", "Garfield", "Garfildas"],
-        ["Scrat", "Skretas", "Winnie the Pooh", "Mikė Pūkuotukas"],
+        ["Kakė Makė", "Kakė Makė", "Winnie the Pooh", "Mikė Pūkuotukas"],
         ["SpongeBob", "Kempiniukas", "Minion", "Pakalikas"],
-        ["Homer Simpson", "Homeris Simpsonas", "Fred Flintstone", "Fredas Flinstounas"],
-        ["Scooby-Doo", "Skūbis Dū", "Pluto the dog", "Šuo Plutas"],
-        ["Pumbaa", "Pumba", "Po the panda", "Panda Po"],
-        ["Donald Duck", "Antulis Donaldas", "Daffy Duck", "Antinas Dafis"],
-        ["Olaf", "Olafas", "Casper", "Vaiduokliukas Kasparas"]
+        ["Homer Simpson", "Homeris Simpsonas", "Mickey Mouse", "Peliukas Mikis"],
+        ["Scooby-Doo", "Skūbis Dū", "Donald Duck", "Antulis Donaldas"],
+        ["Simba", "Simba", "Bambi", "Bembis"],
+        ["Lightning McQueen", "Žaibas Makvinas", "Dumbo", "Dambis"],
+        ["Masha", "Maša", "Bugs Bunny", "Triušis Kvanka"]
       ]
     },
     {
@@ -182,32 +172,32 @@
       "en": "Screen heroes",
       "lt": "Ekrano herojai",
       "pairs": [
-        ["Harry Potter", "Haris Poteris", "Hermione Granger", "Hermiona Įkyrėlė"],
-        ["Gandalf", "Gendalfas", "Dumbledore", "Dumbldoras"],
         ["Batman", "Betmenas", "Superman", "Supermenas"],
-        ["Spider-Man", "Žmogus-voras", "Iron Man", "Geležinis žmogus"],
-        ["Hulk", "Halkas", "Thor", "Toras"],
-        ["Darth Vader", "Dartas Veideris", "Yoda", "Joda"],
-        ["Jack Sparrow", "Džekas Žvirblis", "Captain Hook", "Kapitonas Kablys"],
-        ["James Bond", "Džeimsas Bondas", "Indiana Jones", "Indiana Džounsas"],
-        ["Mr. Bean", "Ponas Bynas", "Kevin McCallister", "Kevinas Makalisteris"],
-        ["Mario", "Mario", "Luigi", "Luidžis"]
+        ["Spider-Man", "Žmogus-voras", "Hulk", "Halkas"],
+        ["Darth Vader", "Dartas Veideris", "Jack Sparrow", "Džekas Žvirblis"],
+        ["Mr. Bean", "Ponas Bynas", "Barbie", "Barbė"],
+        ["Elsa", "Elza", "Moana", "Vajana"],
+        ["James Bond", "Džeimsas Bondas", "Indiana Jones", "Indiana Džounsas"]
       ]
     },
     {
       "en": "Fairy tales and legends",
       "lt": "Pasakos ir legendos",
       "pairs": [
-        ["Little Red Riding Hood", "Raudonkepuraitė", "The Big Bad Wolf", "Piktasis vilkas"],
+        ["Little Red Riding Hood", "Raudonkepuraitė", "The Three Little Pigs", "Trys paršiukai"],
         ["Cinderella", "Pelenė", "Snow White", "Snieguolė"],
-        ["Sleeping Beauty", "Miegančioji gražuolė", "Rapunzel", "Auksaplaukė"],
-        ["Pinocchio", "Pinokis", "Buratino", "Buratinas"],
-        ["The Little Mermaid", "Undinėlė", "The Frog Prince", "Varlius princas"],
-        ["Hansel", "Jonukas", "Gretel", "Grytutė"],
-        ["Santa Claus", "Kalėdų Senelis", "Rudolph", "Elnias Rudolfas"],
-        ["Tooth Fairy", "Dantukų fėja", "Easter Bunny", "Velykų zuikis"],
-        ["Robin Hood", "Robinas Hudas", "Zorro", "Zoro"],
-        ["The Ugly Duckling", "Bjaurusis ančiukas", "Thumbelina", "Coliukė"]
+        ["Pinocchio", "Pinokis", "Peter Pan", "Piteris Penas"],
+        ["The Little Mermaid", "Undinėlė", "Aladdin", "Aladinas"],
+        ["Santa Claus", "Kalėdų Senelis", "Easter Bunny", "Velykų zuikis"],
+        ["Robin Hood", "Robinas Hudas", "Pippi Longstocking", "Pepė Ilgakojinė"]
+      ]
+    },
+    {
+      "en": "Video game characters",
+      "lt": "Vaizdo žaidimų veikėjai",
+      "pairs": [
+        ["Mario", "Mario", "Sonic", "Sonikas"],
+        ["Pikachu", "Pikaču", "Minecraft Steve", "Stivas iš „Minecraft“"]
       ]
     }
   ],

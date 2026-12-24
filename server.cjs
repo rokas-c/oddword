@@ -66,6 +66,12 @@ const server = http.createServer(async (req, res) => {
       return send(200,...assets.get('/index.html'));
     }
     if (assets.has(url) && url!=='/index.html') return send(200,...assets.get(url));
+    if (url.startsWith('/avatar/')) {
+      const player=game.players.find(p=>p.photoId && p.photoId===url.slice(8));
+      if (!player || (!local && !game.players.some(p=>p.token===token))) return json({error:'Not found'},404);
+      res.setHeader('Cache-Control','private, max-age=3600, immutable');
+      return send(200,'image/jpeg',player.photo);
+    }
     if (host && url==='/host/demo.svg') return send(200,'image/svg+xml',demoCode);
     if (host && /^\/host\/qr\/\d+$/.test(url)) {
       const code = codes[Number(url.split('/').pop())];
@@ -85,11 +91,12 @@ const server = http.createServer(async (req, res) => {
       req.setEncoding('utf8');
       for await (const chunk of req) {
         data += chunk;
-        if (data.length > 2048) return json({error:'Request too large.'},413);
+        if (data.length > 34816) return json({error:'Request too large.'},413);
       }
       if (!host && !token) return json({error:'Enable cookies and refresh to join.'},400);
       const request = JSON.parse(data);
       if (!request || typeof request.action !== 'string') return json({error:'Invalid request.'},400);
+      if (data.length>2048 && !['avatar','join'].includes(request.action)) return json({error:'Request too large.'},413);
       game.act(token,host,request);
       scheduleBot();
       return json({ok:true});

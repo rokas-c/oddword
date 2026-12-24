@@ -11,65 +11,61 @@ function room(n=0) {
   return {game,host,play};
 }
 
-test('Both languages cover every card and theme without revealing other roles',()=>{
+function confirmAll(game) {
+  for (const p of game.players) if (!p.bot) game.act(p.token,false,{action:'accept',revision:game.revision});
+  assert.equal(game.phase,'clues');
+}
+
+test('Both languages cover every pair without revealing a category or alternate word',()=>{
   const {game,host}=room(3);
   for(const wordLang of ['en','lt']){
     host('wordLang',{wordLang});
-    host('mode',{mode:'Related Word'});
     const pairCount=150+Object.values(groupedPacks).flat().flatMap(group=>group.pairs).length;
     const dealt=new Set();
     for(let i=0;i<pairCount;i++){
       host('start');
-      const key=[...game.words].sort().join('|');
-      assert.ok(!dealt.has(key));
-      dealt.add(key);
-      const cards=game.players.map(p=>game.view(p.token,false));
-      assert.equal(new Set(cards.map(s=>s.otherWord)).size,2);
-      assert.ok(cards.every(s=>s.otherWord && !s.otherWords && !s.otherTheme));
-      for(const s of cards) if(s.word==='Basketball') assert.equal(s.otherWord,'Krepšinis');
-      game.mode='No Word';
+      assert.ok(!dealt.has(game.lastPair));
+      dealt.add(game.lastPair);
       const spy=game.players.find(p=>p.id===game.impostor);
       game.order=[spy.id,...game.order.filter(id=>id!==spy.id)];
       const card=game.view(spy.token,false);
-      assert.ok(card.otherTheme && !card.otherWord && !card.otherWords);
-      assert.equal(game.view(null,true).otherWord,undefined);
-      game.mode='Related Word';
+      assert.equal(card.bluff,true);
+      for(const viewer of [card,game.view(null,true),game.view(null,false)]) {
+        for(const key of ['word','otherWord','words','otherWords','theme','otherTheme','pack','packs']) assert.ok(!(key in viewer));
+      }
+      const regular=game.players.find(p=>p!==spy);
+      for(const word of game.lastPair){
+        game.words=[word];
+        const view=game.view(regular.token,false);
+        assert.equal(view.word,word);
+        assert.ok(view.otherWord && !view.otherWords);
+        if(word==='Basketball') assert.equal(view.otherWord,'Krepšinis');
+      }
       host('lobby');
     }
   }
 });
 
-for (const [pack,groups] of Object.entries(groupedPacks)) test(pack+' deals every pair once, with matching translations and specific themes',()=>{
+for (const [pack,groups] of Object.entries(groupedPacks)) test(pack+' deals every pair once with matching translations',()=>{
   const included=pack==='Characters' ? groups.concat(groupedPacks['Party mix'].filter(g=>g.en==='Cartoon characters')) : groups;
   for (const language of ['en','lt']){
     const {game,host}=room(3);
     host('wordLang',{wordLang:language});
     host('pack',{pack});
-    const remaining=new Map();
-    for(const group of included) for(const [a,b,c,d] of group.pairs){
-      for(const [word,translation] of [[a,b],[c,d]]) {
-        assert.ok(word.length<=48 && translation.length<=48);
-        assert.ok(!remaining.has(word));
-        remaining.set(word,{translation,group});
-      }
-    }
-    const pairCount=pack==='Party mix'?40:30;
-    assert.equal(remaining.size,pairCount*2);
-    for(let i=0;i<pairCount;i++){
+    const pairs=included.flatMap(g=>g.pairs);
+    const remaining=new Map(pairs.flatMap(([a,b,c,d])=>[[a,b],[c,d]]));
+    assert.equal(remaining.size,pairs.length*2);
+    for(const _ of pairs){
       host('start');
-      const spy=game.players.find(p=>p.id===game.impostor);
-      game.order=[spy.id,...game.order.filter(id=>id!==spy.id)];
-      const card=game.view(spy.token,false);
-      game.mode='Related Word';
-      for(const player of [spy,game.players.find(p=>p!==spy)]){
-        const {word,otherWord}=game.view(player.token,false);
+      for(const word of game.lastPair){
+        game.words=[word];
+        const player=game.players.find(p=>p.id!==game.impostor);
+        const {otherWord}=game.view(player.token,false);
         const [en,lt]=language==='en'?[word,otherWord]:[otherWord,word];
-        const entry=remaining.get(en);
-        assert.equal(entry.translation,lt);
-        assert.equal(card.theme,entry.group[language]);
+        assert.ok(en.length<=48 && lt.length<=48);
+        assert.equal(remaining.get(en),lt);
         remaining.delete(en);
       }
-      game.mode='No Word';
       host('lobby');
     }
     assert.equal(remaining.size,0);
@@ -90,6 +86,7 @@ test('A fresh deck cycle never immediately repeats the previous pair',()=>{
   host('pack',{pack:'Movies'});
   host('start');
   for(let i=0;i<60;i++){
+    confirmAll(game);
     const previous=game.lastPair;
     host('redeal');
     assert.notEqual(game.lastPair,previous);
@@ -124,26 +121,29 @@ test('Only the host can redeal before the first vote and the previous turn becom
   host('clueRounds',{clueRounds:1});
   assert.throws(()=>host('redeal'));
   host('start');
+  confirmAll(game);
   const before=game.view(null,true);
   const original=game.words.slice().sort();
-  play(game.players[0],'peek');
   const spy=game.impostor;
   play(game.players.find(p=>p.id===before.speaker),'done');
   assert.throws(()=>play(game.players[1],'redeal'));
   play(game.players[0],'redeal');
+  assert.equal(game.phase,'confirm');
+  confirmAll(game);
   const after=game.view(null,true);
   assert.equal(game.impostor,spy);
   assert.deepEqual(after.order,before.order);
   assert.equal(after.speaker,before.speaker);
   assert.equal(after.deal,before.deal+1);
   assert.notDeepEqual(game.words.slice().sort(),original);
-  assert.deepEqual(after.seenCards,[]);
-  assert.equal(after.pack,'Party mix');
+  assert.equal(after.seenCards,undefined);
+  assert.equal(game.pack,'Party mix');
   assert.throws(()=>play(game.players.find(p=>p.id===after.speaker),'done',{revision:before.revision}));
   for(const id of after.order) play(game.players.find(p=>p.id===id),'done');
   assert.throws(()=>host('redeal'));
   for(let i=0;i<3;i++) play(game.players[i],'vote',{id:game.players[(i+1)%3].id});
-  host('next');
+  assert.throws(()=>host('next'));
+  host('open');
   assert.throws(()=>host('redeal'));
   host('lobby');
   assert.deepEqual(game.score,{Group:0,Impostor:0});
@@ -164,7 +164,7 @@ test('Wins count once, survive rematches and stay separate from bot tests',()=>{
   host('lobby');
   host('devOn');
   assert.deepEqual(game.score,{Group:0,Impostor:0});
-  host('mode',{mode:'Related Word'});
+  host('mode',{mode:'No final guess'});
   host('start');
   game.eliminate(game.impostor);
   assert.deepEqual(game.score,{Group:1,Impostor:0});
@@ -197,7 +197,7 @@ test('Starting requires at least three players, including in dev mode',()=>{
     assert.equal(game.phase,'lobby');
     host('addBots',{amount:3-n});
     host('start');
-    assert.equal(game.phase,'clues');
+    confirmAll(game);
   }
 });
 
@@ -211,6 +211,7 @@ test('Only the host can choose 1–10 rounds, and only before dealing',()=>{
     assert.equal(game.view(game.players[0].token,false).clueRounds,clueRounds);
     host('start');
     assert.throws(()=>host('clueRounds',{clueRounds:2}));
+    confirmAll(game);
     for (const n of [4,3]) {
       for(let i=0;i<clueRounds*n;i++){
         const view=game.view(null,true);
@@ -270,7 +271,7 @@ test('Bots finish three rounds and legal voting without exposing secrets',()=>{
       assert.equal(board.word,undefined);
       assert.equal(board.impostor,undefined);
       assert.equal(board.clueRound,1+Math.floor(i/n));
-      assert.equal(board.seenCards.length,n);
+      assert.equal(board.seenCards,undefined);
       assert.equal(board.speaker,board.order[i%n]);
       assert.equal(game.pendingBot().id,board.speaker);
       host('stepBot');
@@ -291,6 +292,7 @@ test('Human turns cannot be skipped by bots, including after a reload',()=>{
   host('addBots',{amount:2});
   host('pauseBots');
   host('start');
+  confirmAll(game);
   while(game.pendingBot()) host('stepBot');
   const person=game.players[0];
   const before=game.view(person.token,false);
@@ -313,6 +315,7 @@ test('Tied bots can only vote for eligible runoff candidates',()=>{
   const [a,b,c,d]=game.players;
   for (const [voter,target] of [[a,b],[b,a],[c,b],[d,a]]) play(voter,'vote',{id:target.id});
   host('open');
+  while(game.phase==='clues') host('stepBot');
   for(let i=0;i<4;i++) host('stepBot');
   assert.equal(game.tally.filter(x=>x.count).length,2);
   assert.ok(game.tally.filter(x=>x.count).every(x=>[a.id,b.id].includes(x.id)));
@@ -327,7 +330,8 @@ test('No Word protects roles and accepts Lithuanian guesses without accents',()=
   const card=game.view(spy.token,false);
   assert.equal(card.word,undefined);
   assert.equal(card.bluff,true);
-  assert.equal(!!card.theme,game.order[0]===spy.id);
+  assert.equal(card.theme,undefined);
+  confirmAll(game);
   for(const p of group) assert.equal(game.view(p.token,false).word,game.words[0]);
   assert.throws(()=>host('open'));
   for(let i=0;i<9;i++) play(game.players.find(p=>p.id===game.order[i%3]),'done');
@@ -349,7 +353,7 @@ test('English is the default and only the host can choose the shared deck before
   const labels=game.view(null,true).packs.slice(1);
   for (const [language,deck] of [['en',require('../lib/words.en.json')],['lt',require('../lib/words.json')]]) {
     host('wordLang',{wordLang:language});
-    host('mode',{mode:'Related Word'});
+    host('mode',{mode:'No final guess'});
     assert.equal(Object.values(deck).flat().length,150);
     for (const [index,pairs] of Object.values(deck).entries()) {
       host('pack',{pack:labels[index]});
@@ -357,10 +361,204 @@ test('English is the default and only the host can choose the shared deck before
       assert.throws(()=>host('wordLang',{wordLang:language==='en'?'lt':'en'}));
       const cards=game.players.map(p=>game.view(p.token,false));
       assert.ok(cards.every(s=>s.wordLang===language));
-      const words=new Set(cards.map(s=>s.word));
-      assert.equal(words.size,2);
-      assert.ok(pairs.some(pair=>pair.every(word=>words.has(word))));
+      const words=new Set(cards.filter(s=>!s.bluff).map(s=>s.word));
+      assert.equal(words.size,1);
+      assert.ok(pairs.some(pair=>pair.some(word=>words.has(word))));
       host('lobby');
     }
+  }
+});
+
+test('Confirmations stay private, cannot be forged, and reset on rejection',()=>{
+  const {game,host,play}=room(4);
+  assert.throws(()=>host('mode',{mode:'Related Word'}));
+  host('start');
+  const spy=game.players.find(p=>p.id===game.impostor);
+  const [a,b,c]=game.players.filter(p=>p!==spy);
+  const before=game.view(null,true);
+  const observer=game.view(c.token,false);
+  const revision=game.revision;
+  const word=game.words[0];
+  assert.throws(()=>host('accept'));
+  assert.throws(()=>play(spy,'reject'));
+  assert.throws(()=>play({token:'stranger'},'accept'));
+  assert.throws(()=>host('skipSpeaker'));
+  assert.throws(()=>host('redeal'));
+  play(a,'accept');
+  assert.throws(()=>play(a,'reject'));
+  assert.throws(()=>play(a,'accept'));
+  assert.equal(game.view(a.token,false).confirmed,true);
+  assert.deepEqual(game.view(null,true),before);
+  assert.deepEqual(game.view(c.token,false),observer);
+  play(b,'reject');
+  assert.notEqual(game.words[0],word);
+  assert.equal(game.impostor,spy.id);
+  assert.equal(game.view(a.token,false).confirmed,false);
+  assert.throws(()=>play(c,'reject',{revision}));
+  assert.throws(()=>play(c,'accept',{revision}));
+  for(const p of [a,b,c]) play(p,'accept');
+  assert.equal(game.phase,'confirm');
+  assert.equal(game.view(null,true).speaker,undefined);
+  play(spy,'accept');
+  assert.equal(game.phase,'clues');
+  assert.throws(()=>play(b,'reject'));
+});
+
+for (const language of ['en','lt']) test('Characters and Movies have distinct cards and exhaust cleanly in '+language,()=>{
+  const {game,host,play}=room(3);
+  host('wordLang',{wordLang:language});
+  const all=new Set();
+  for (const pack of ['Characters','Movies']) {
+    host('pack',{pack});
+    host('start');
+    const regular=game.players.find(p=>p.id!==game.impostor);
+    const groups=groupedPacks[pack].slice();
+    if (pack==='Characters') groups.push(groupedPacks['Party mix'].find(g=>g.en==='Cartoon characters'));
+    const expected=groups.flatMap(g=>g.pairs.flatMap(([a,b,c,d])=>language==='en'?[a,c]:[b,d]));
+    const remaining=new Set(expected);
+    assert.equal(remaining.size,expected.length);
+    while(game.phase==='confirm'){
+      const {word}=game.view(regular.token,false);
+      assert.ok(remaining.delete(word), 'Unexpected or repeated card: '+word);
+      const key=word.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+      assert.ok(key && !all.has(key), 'Duplicate card: '+word);
+      all.add(key);
+      play(regular,'reject');
+    }
+    assert.equal(remaining.size,0);
+    assert.equal(game.phase,'lobby');
+    assert.equal(game.view(null,true).exhausted,true);
+    host('start');
+    confirmAll(game);
+    host('lobby');
+  }
+});
+
+test('Only hosts skip live turns, including the last speaker, once per revision',()=>{
+  const {game,host,play}=room(3);
+  host('clueRounds',{clueRounds:1});
+  host('start');
+  confirmAll(game);
+  const revision=game.revision;
+  assert.throws(()=>play(game.players[1],'skipSpeaker',{controls:true}));
+  host('skipSpeaker');
+  assert.throws(()=>host('skipSpeaker',{revision}));
+  assert.equal(game.speakerIndex,1);
+  play(game.players[0],'skipSpeaker');
+  host('skipSpeaker');
+  assert.equal(game.phase,'vote');
+  assert.throws(()=>host('skipSpeaker'));
+});
+
+for(const three of [false,true]) test('Runoff limits votes and draws only from the final leaders ('+(three?3:2)+' initial candidates)',()=>{
+  const {game,host,play}=room(6);
+  host('start');
+  confirmAll(game);
+  const [a,b,c,d,e,f]=game.players;
+  const ballot=targets=>targets.forEach((p,i)=>play(game.players[i],'vote',{id:p.id}));
+  for(let i=0;i<18;i++) host('skipSpeaker');
+  ballot(three?[b,c,a,a,b,c]:[b,a,a,b,a,b]);
+  assert.equal(game.tied.length,three?3:2);
+  assert.throws(()=>host('next'));
+  assert.throws(()=>play(b,'open'));
+  play(a,'open');
+  assert.throws(()=>host('redeal'));
+  assert.throws(()=>play(a,'vote',{id:b.id}));
+  for(let i=0;i<6;i++) {
+    assert.equal(game.view(null,true).clueRounds,1);
+    host('skipSpeaker');
+  }
+  assert.equal(game.phase,'vote');
+  assert.throws(()=>play(a,'vote',{id:a.id}));
+  assert.throws(()=>play(b,'vote',{id:d.id}));
+  assert.throws(()=>play(f,'vote',{id:e.id}));
+  if(!three) assert.throws(()=>play(a,'vote',{id:c.id}));
+  ballot([b,a,a,b,b,a]);
+  assert.ok([a.id,b.id].includes(game.drawn));
+  assert.deepEqual(game.out,[game.drawn]);
+  assert.equal(game.view(null,true).drawn,game.drawn);
+  assert.throws(()=>host('open'));
+  if(game.phase==='result'){
+    host('next');
+    assert.equal(game.drawn,null);
+    assert.equal(game.view(null,true).clueRounds,3);
+    assert.ok(!game.order.includes(game.out[0]));
+  }
+});
+
+test('A decisive runoff eliminates the winner of the vote without drawing lots',()=>{
+  const {game,host,play}=room(4);
+  host('clueRounds',{clueRounds:1});
+  host('start');
+  confirmAll(game);
+  const [a,b,c,d]=game.players;
+  for(const last of [b,a]){
+    for(let i=0;i<4;i++) host('skipSpeaker');
+    for(const [p,target] of [[a,b],[b,a],[c,a],[d,last]]) play(p,'vote',{id:target.id});
+    if(last===b) host('open');
+  }
+  assert.deepEqual(game.out,[a.id]);
+  assert.equal(game.drawn,null);
+  assert.throws(()=>host('open'));
+});
+
+test('A phone host who is the impostor never gets a category or secret during play',()=>{
+  const {game,host,play}=room(3);
+  host('pack',{pack:'Characters'});
+  host('start');
+  const [a,b,c]=game.players;
+  game.impostor=a.id;
+  const checkCard=()=>{
+    const card=game.view(a.token,false);
+    assert.ok(card.controls);
+    for(const key of ['word','otherWord','words','otherWords','theme','otherTheme','pack','packs']) assert.ok(!(key in card));
+  };
+  checkCard();
+  assert.throws(()=>play(a,'reject'));
+  confirmAll(game);
+  checkCard();
+  for(let i=0;i<9;i++) play(a,'skipSpeaker');
+  checkCard();
+  for(const [p,target] of [[a,b],[b,a],[c,a]]) play(p,'vote',{id:target.id});
+  assert.equal(game.phase,'guess');
+  checkCard();
+  assert.throws(()=>play(c,'guess',{guess:game.words[0]}));
+});
+
+test('Avatar assignment uses available slots and changes only the authenticated player',()=>{
+  const {game,play,host}=room(16);
+  const [a,b]=game.players;
+  assert.equal(new Set(game.players.map(p=>p.slot)).size,16);
+  const previous=b.slot;
+  const slot=(a.slot+1)%16;
+  const revision=game.revision;
+  play(a,'avatar',{avatar:slot,id:b.id});
+  assert.equal(a.slot,slot);
+  assert.equal(b.slot,previous);
+  assert.equal(game.revision,revision);
+  for(const viewer of [game.view(null,true),game.view(b.token,false)]) assert.equal(viewer.players[0].slot,slot);
+  assert.throws(()=>host('avatar',{avatar:2}));
+  assert.throws(()=>play({token:'guest'},'avatar',{avatar:2}));
+  host('start');
+  const deal=game.deal;
+  play(a,'accept');
+  play(a,'avatar',{avatar:6});
+  assert.equal(game.view(a.token,false).confirmed,true);
+  assert.equal(game.deal,deal);
+  host('lobby');
+  assert.equal(game.players[0].slot,6);
+  play(a,'leave');
+  play(a,'join',{name:a.name,avatar:6});
+  assert.equal(game.players.at(-1).slot,6);
+});
+
+test('Invalid avatars never overwrite a profile or create a player',()=>{
+  const {game,play}=room(1);
+  const [a]=game.players;
+  const before=game.view(null,true);
+  for(const avatar of [-1,16,2.4,null,{},[],true,'<svg/>','/9j/','A'.repeat(32772),Buffer.alloc(500).toString('base64')]){
+    assert.throws(()=>play(a,'avatar',{avatar}),/Invalid avatar/);
+    assert.throws(()=>play({token:'other'},'join',{name:'Guest',avatar}),/Invalid avatar/);
+    assert.deepEqual(game.view(null,true),before);
   }
 });

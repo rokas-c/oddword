@@ -18,6 +18,7 @@ function syncLanguage(next) {
 }
 const localized = (original,translation)=>language===state.wordLang ? original : translation ?? original;
 const t = text=>language==='lt' && Object.hasOwn(lithuanian,text) ? lithuanian[text] : text;
+const modeLabel = mode=>mode==='No Word'?t('Final guess'):t(mode);
 const wordLanguage = code=>code==='lt'?'Lietuvių':'English';
 let state, previous, reading = false, writing = false, again = false, urlIndex = 0;
 let noticeTimer, peekTimer, audio, sound = localStorage.getItem('sound') !== 'off';
@@ -53,8 +54,14 @@ const btn = (act,label,cls='primary',disabled=false)=>'<button class="'+cls+'" d
 const crew = '<img class="crew" src="/crew.svg" alt="">';
 const who = id=>state.players.find(p=>p.id===id);
 const nameOf = id=>esc(who(id).name);
+function face(p) {
+  const attrs=p.id?' data-face="'+p.id+'" data-picture="'+(p.photoId ?? p.slot)+'"':'';
+  return p.photoId ? '<img class="avatar photo"'+attrs+' src="/avatar/'+p.photoId+'" alt="">' :
+    '<span class="avatar a'+p.slot+'"'+attrs+'><i></i><i></i></span>';
+}
 function avatar(p) {
-  return '<span class="avatar a'+p.slot+'"><i></i><i></i></span>';
+  if (p.id!==state.me) return face(p);
+  return '<button class="editFace" data-act="editAvatar" aria-label="'+t('Change avatar')+'">'+face(p)+'</button>';
 }
 function toast(msg) {
   const status = $('#toast');
@@ -79,7 +86,7 @@ function header() {
   const languages='<div class="languages" role="group" aria-label="'+t('Display language')+'">'+
     ['en','lt'].map(code=>'<button data-act="language" data-lang="'+code+'" lang="'+code+'" title="'+wordLanguage(code)+'" aria-label="'+wordLanguage(code)+'" aria-pressed="'+(code===language)+'">'+code.toUpperCase()+'</button>').join('')+'</div>';
   const fullscreen=host && document.fullscreenEnabled?`<button class="tool sound" data-act="fullscreen" aria-label="${t('Toggle fullscreen')}" title="${t('Toggle fullscreen')}">`+icon('expand')+'</button>':'';
-  $('header').innerHTML = '<div class="label">'+(host?icon('screen')+` ${t('Host screen')}`:icon('phone')+' '+(state?.me?nameOf(state.me):t('Player')))+'</div><nav>'+languages+fullscreen+'<button class="tool sound" aria-label="'+(sound?t('Mute'):t('Enable'))+`${t(' sounds')}" data-act="sound">`+icon(sound?'sound':'muted')+'</button>'+'<button class="tool rules" data-act="help" aria-label="'+t('How to play')+'">'+icon('help')+'<span>'+t('How to play')+'</span></button>'+'</nav>';
+  $('header').innerHTML = '<div class="label">'+(host?icon('screen')+` ${t('Host screen')}`:state?.me?avatar(who(state.me))+'<span>'+nameOf(state.me)+'</span>':icon('phone')+' '+t('Player'))+'</div><nav>'+languages+fullscreen+'<button class="tool sound" aria-label="'+(sound?t('Mute'):t('Enable'))+`${t(' sounds')}" data-act="sound">`+icon(sound?'sound':'muted')+'</button>'+'<button class="tool rules" data-act="help" aria-label="'+t('How to play')+'">'+icon('help')+'<span>'+t('How to play')+'</span></button>'+'</nav>';
 }
 header();
 function modal(body, cls='') {
@@ -93,23 +100,22 @@ function confirmDo(title,detail,label,action,id) {
   modal('<h2>'+title+'</h2><p>'+detail+'</p>'+btn('confirm',label)+btn('dismiss',t('Cancel'),'plain'));
 }
 function help() {
-  const related=state?.mode==='Related Word';
+  const noGuess=state?.mode==='No final guess';
   const rounds=state?.clueRounds || 3;
   const clues=language==='lt' ? (rounds===1?'1 užuominą':rounds===10?'10 užuominų':rounds+' užuominas')
     : rounds+(rounds===1?' clue':' clues');
   const steps=[
-    [t('Look at your card'), t('Tap your card on your phone. Keep it secret. Tap again to hide it.')],
+    [t('Look at your card'), t('Check your card privately. Confirm it or request a new word anonymously. Everyone must confirm before you speak.')],
     [t('Say one word'), t('When your name appears, give one clue out loud. Never say the secret word. Then tap Done speaking.')],
     [t('Vote on your phone'), t('Before voting, each person gives ')+clues+t(', one per turn. Pick the person whose clues fit least.')]
   ];
-  const role=related ? t('One person has a similar word. Nobody knows for sure who the impostor is.')
-    : t('Everyone gets the same word except the impostor. If that’s you, listen and try to fit in. If you go first, use the theme on your card.');
-  const ending=related ? t('Vote out the impostor to win.') : t('If caught, the impostor gets one guess. Stay quiet! If they guess the word, they win. Otherwise the group wins.');
+  const role=t('Everyone except the impostor gets the same word. The impostor has to blend in without knowing it.');
+  const ending=noGuess ? t('Vote out the impostor to win.') : t('If caught, the impostor gets one guess. Stay quiet! If they guess the word, they win. Otherwise the group wins.');
   modal('<h2>'+t('How to play')+'</h2><p class="goal">'+t('Find the impostor before only two players remain.')+'</p>'+
     '<p>'+role+'</p><ol>'+steps.map(([title,text],i)=>'<li><strong>'+title+'</strong>'+text+
     (i===1?'<div class="example">'+t('Example: Your card says “Sea”. You could say “waves”. Someone else might say “salt”.')+'</div>':'')+'</li>').join('')+
     '</ol><details><summary>'+t('What happens after the vote?')+'</summary><p>'+ending+'</p><p>'+
-    t('If the wrong person is out, keep your cards and play on. If only two are left, the impostor wins. A tie can lead to another vote.')+
+    t('If the wrong person is out, keep your cards and play on. If only two are left, the impostor wins. A tie means one extra clue each, then a vote between the leaders. Another tie is settled by a random draw.')+
     '</p></details>'+btn('dismiss',t('Got it')),'guide');
   dialog.scrollTop=0;
 }
@@ -130,18 +136,18 @@ function chooseSetting(kind) {
     return modal('<h2>'+t('Room language')+'</h2><p>'+t('Choose the default language for the whole room. Players can translate their own cards and menus with EN or LT.')+'</p><div class="choices">'+options.join('')+'</div>');
   }
   const modes=kind==='mode';
-  const choices=modes?['No Word','Related Word']:state.packs;
-  const notes=modes ? [t('Bluff without a word. Get one last guess if caught.'),t('Get a similar word and work out your role. No final guess.')]
+  const choices=modes?['No Word','No final guess']:state.packs;
+  const notes=modes ? [t('Bluff without a word. Get one last guess if caught.'),t('Catch the impostor to win immediately.')]
     :[t('All packs'),t('Snacks & drinks'),t('Fur, fins & feathers'),t('Near & far'),t('Everyday objects'),
       t('A little of everything'),t('Characters, oddities & games'),t('Stars, athletes & legends'),
       t('Classics & family favorites'),t('Cartoons, heroes & fairy tales'),t('TV classics & cartoons')];
   modal('<h2>'+(modes?t('Mode'):t('Word pack'))+'</h2><div class="choices">'+choices.map((item,i)=>{
     const active=item===state[kind];
-    return '<button data-act="option" data-kind="'+kind+'" data-index="'+i+'" aria-pressed="'+active+'"><span><strong>'+esc(t(item))+'</strong><small>'+esc(notes[i]||'')+'</small></span>'+(active?icon('check'):'')+'</button>';
+    return '<button data-act="option" data-kind="'+kind+'" data-index="'+i+'" aria-pressed="'+active+'"><span><strong>'+esc(modes?modeLabel(item):t(item))+'</strong><small>'+esc(notes[i]||'')+'</small></span>'+(active?icon('check'):'')+'</button>';
   }).join('')+'</div>',modes?'modeMenu':'packMenu');
 }
 function picker(kind,title,art) {
-  const value=kind==='wordLang'?wordLanguage(state.wordLang):kind==='clueRounds'?roundCount(state.clueRounds):t(state[kind]);
+  const value=kind==='wordLang'?wordLanguage(state.wordLang):kind==='clueRounds'?roundCount(state.clueRounds):kind==='mode'?modeLabel(state.mode):t(state[kind]);
   return btn(kind,icon(art)+'<span><small>'+title+'</small>'+esc(value)+'</span>'+icon('down'),'picker');
 }
 function qrCard() {
@@ -177,7 +183,7 @@ function roster(list, mode='') {
       (mode==='order'?'<b>'+(i+1)+'</b>':'')+avatar(p)+'<span class="name">'+title+(p.bot?'<span class="botTag">'+icon('bot')+` ${t('Bot')}</span>`:'')+(p.id===state.me?t(' (you)'):'')+'</span>'+
       (mode==='lobby' && p.id===state.hostId?'<span class="hostTag">'+t('Host')+'</span>':'')+
       (p.away && !p.out?`<small title="${t('Phone may be asleep')}">${t('Away')}</small>`:'')+
-      (mode==='order' && host && !state.seenCards.includes(p.id)?`<small>${t('Card unseen')}</small>`:'')+extra+'</'+tag+'>';
+      extra+'</'+tag+'>';
   }).join('')+'</div>';
 }
 function devPanel() {
@@ -258,19 +264,29 @@ function playing() {
   const out=player?.out;
   const reset = state.controls ? btn('lobby',phase==='end'?t('Back to lobby'):t('End game'),'plain'):'';
   const clues = phase==='clues';
-  const label=clues?t('Clue round ')+state.clueRound+t(' of ')+state.clueRounds:t('Vote ')+turn+' · '+t(state.mode);
+  const card='<button class="secret" data-act="peek">'+peekLabel()+'</button>';
+  if (phase==='confirm') {
+    if (host || state.confirmed) return crew+'<h2>'+t('Waiting for everyone to confirm')+'</h2><p>'+t('The first round starts automatically.')+'</p>'+reset;
+    const buttons=state.bluff ? btn('accept',t('Confirm')) :
+      btn('accept',t('I understand'))+btn('reject',t('I don’t understand'),'learn');
+    return '<h2>'+t('Check your card')+'</h2><p>'+t('Keep your screen private.')+'</p>'+card+
+      '<div class="responses">'+buttons+(state.bluff?'':'<p>'+t('Requesting a new word is anonymous.')+'</p>')+'</div>'+reset;
+  }
+  const draw=state.drawn?'<p class="badge">'+t('Second tie. Drawn at random: ')+nameOf(state.drawn)+'</p>':'';
+  const label=tied.length && clues?t('Tie-breaker'):clues?t('Clue round ')+state.clueRound+t(' of ')+state.clueRounds:t('Vote ')+turn+' · '+modeLabel(state.mode);
   let content = '<span class="badge">'+label+'</span>';
+  if (clues && tied.length) content+='<p>'+t('One more clue each. Then vote between ')+tied.map(nameOf).join(', ')+'.</p>';
   if (phase==='guess') {
     const mine=me===impostor;
-    return `<span class="badge">${t('Impostor caught')}</span><h2>${t('One last guess!')}</h2>`+avatar(who(impostor))+
+    return draw+`<span class="badge">${t('Impostor caught')}</span><h2>${t('One last guess!')}</h2>`+avatar(who(impostor))+
       (mine?`<p>${t('Guess the group’s word to steal the win.')}`+(language==='lt'?` ${t('Lithuanian accents are optional.')}`:'')+`</p><form id="guessForm"><label for="guess">${t('Your guess')}</label><input id="guess" maxlength="48" autocomplete="off" placeholder="${t('Enter your guess')}" required>`+btn('guess',t('Review guess ')+icon('arrow'))+'</form>':
       '<h3>'+nameOf(impostor)+`${t(' is the impostor.')}</h3><p>${t('Keep the word quiet while they guess on their phone.')}</p>`+
       (state.controls?btn('skip',t('Skip guess'),'primary')+reset:`<p>${t('Waiting for their guess…')}</p>`));
   }
   if (phase==='end') {
     const guess=localized(state.guess,state.otherGuess);
-    const second=words.length===2?`${t('Impostor word')}<h3>`+esc(words[1])+'</h3>':guess===null?`${t('Impostor')}<h3>${t('Survived')}</h3>`:`${t('Last guess')}<h3>`+esc(guess||t('Skipped'))+'</h3>';
-    return `<span class="badge">${t('Game over')}</span><h2>`+(winner==='Impostor'?t('Impostor wins!'):t('Group wins!'))+'</h2><div class="culprit">'+avatar(who(impostor))+`<span>${t('Impostor')}</span><h3>`+nameOf(impostor)+'</h3></div>'+
+    const second=guess===null?`${t('Impostor')}<h3>${(winner==='Group'?t('Impostor caught'):t('Survived'))}</h3>`:`${t('Last guess')}<h3>`+esc(guess||t('Skipped'))+'</h3>';
+    return draw+`<span class="badge">${t('Game over')}</span><h2>`+(winner==='Impostor'?t('Impostor wins!'):t('Group wins!'))+'</h2><div class="culprit">'+avatar(who(impostor))+`<span>${t('Impostor')}</span><h3>`+nameOf(impostor)+'</h3></div>'+
       (state.guess && winner==='Impostor'?`<p>${t('A correct guess stole the win!')}</p>`:'')+
       `<div class="answers"><div>${t('Group word')}<h3>`+esc(words[0])+'</h3></div><div>'+second+'</div></div>'+
       scoreboard()+`<p>${t('Final vote')}</p>`+roster(tally.map(t=>who(t.id)),'counts')+
@@ -280,11 +296,11 @@ function playing() {
     if (tied.length) {
       content+=`<h2>${t('It’s a tie!')}</h2><p>${t('Runoff between ')}`+tied.map(nameOf).join(', ')+'.</p>';
     } else {
-      content+='<h2>'+nameOf(tally[0].id)+`${t(' is out!')}</h2><p>${t('They were innocent. The impostor is still in.')}</p>`;
+      content+=draw+'<h2>'+nameOf(state.drawn || tally[0].id)+`${t(' is out!')}</h2><p>${t('They were innocent. The impostor is still in.')}</p>`;
     }
     const more=language==='lt'?'Dar '+roundCount(state.clueRounds):state.clueRounds===1?'1 more round':state.clueRounds+' more rounds';
     return content+roster(tally.map(t=>who(t.id)),'counts')+(state.controls?
-      (tied.length?btn('open',t('Runoff vote'))+btn('next',more,'plain'):btn('next',more+icon('arrow')))+reset:
+      (tied.length?btn('open',t('Start tie-breaker')):btn('next',more+icon('arrow')))+reset:
       `<p>${t('Waiting for the host…')}</p>`);
   }
   const speaker=clues && who(state.speaker);
@@ -298,9 +314,8 @@ function playing() {
     content+='<div class="starter" role="status">'+avatar(speaker)+`<div><small>${t('Speaking now · ')}`+(position+1)+t(' of ')+order.length+'</small><h2>'+esc(speaker.name)+(mine?t(', your turn!'):'')+'</h2></div></div>';
   } else content+='<h2>'+(tied.length?t('Runoff vote'):t('Who’s the impostor?'))+'</h2>';
   if (out) content+=`<p>${t('You’re out. Watch the rest of the game.')}</p>`;
-  if (state.word || state.bluff) content+='<button class="secret" data-act="peek">'+peekLabel()+'</button>';
+  if (state.word || state.bluff) content+=card;
   if (clues) {
-    const seen=host?alive.filter(p=>state.seenCards.includes(p.id)).length:0;
     const last=position===order.length-1;
     const next=last && state.clueRound===state.clueRounds?null:who(order[(position+1)%order.length]);
     if (mine) {
@@ -308,11 +323,8 @@ function playing() {
     }
     const upNext=next?(last?t('Next round starts with '):t('Up next · '))+esc(next.name)+(next.id===me?t(' (you)'):''):t('Voting opens after this clue');
     content+='<p class="upNext">'+upNext+'</p>';
-    if (host) {
-      content+='<div class="progress">'+icon('eye')+ t('Cards viewed · ')+seen+t(' of ')+alive.length+'</div>';
-    }
-    if (state.controls && speaker.away) content+=btn('passAway',t('Pass turn for ')+esc(speaker.name),'plain');
-    if (state.controls && turn===1) content+=btn('redeal',icon('replay')+'ROLL · '+t('New word'),'redeal');
+    if (state.controls) content+=btn('skipSpeaker',icon('step')+t('Skip speaker'),'learn');
+    if (state.controls && turn===1 && !tied.length) content+=btn('redeal',icon('replay')+'ROLL · '+t('New word'),'redeal');
     content+=roster(order.map(who),'order');
   } else {
     const votes=alive.filter(p=>p.voted).length;
@@ -337,17 +349,18 @@ function render() {
     let html;
     const guide=btn('help',icon('help')+t('How to play'),'learn');
     if (!host && !state.me) html=join()+(isLobby?guide:'');
-    else if (isLobby) html=avatar(who(state.me))+`<h2>${t('You’re in!')}</h2><span class="badge">`+t(state.mode)+' · '+esc(t(state.pack))+' · '+wordLanguage(language)+`</span><p>${t('Before each vote')} · ${roundCount(state.clueRounds)}</p><p>${t('Waiting for the host to start.')}</p>`+guide+roster(state.players,'lobby')+playerActions();
+    else if (isLobby) html=avatar(who(state.me))+`<h2>${t('You’re in!')}</h2><span class="badge">`+modeLabel(state.mode)+' · '+wordLanguage(language)+`</span><p>${t('Before each vote')} · ${roundCount(state.clueRounds)}</p><p>${t('Waiting for the host to start.')}</p>`+guide+roster(state.players,'lobby')+playerActions();
     else html=playing();
     box.innerHTML='<section class="card single">'+html+(isLobby && state.me ? scoreboard() : '')+'</section>';
   }
+  if (state.exhausted) box.querySelector('.card.room,.single')?.insertAdjacentHTML('afterbegin','<p role="status">'+t('No words left. Choose another pack or start a new game.')+'</p>');
   if (host && state.dev && !screenshot) box.insertAdjacentHTML('afterbegin',devPanel());
 }
 function hideWord() {
   clearTimeout(peekTimer);
   const secret=$('.secret');
   if (secret?.classList.contains('revealed')) {
-    secret.classList.remove('revealed');
+    secret.classList.remove('revealed','impostor');
     secret.innerHTML=peekLabel();
   }
 }
@@ -373,13 +386,14 @@ async function refresh() {
     if(changed) $('#toast').hidden=true;
     if (state) {
       if (next.revision!==state.revision || state.me!==next.me) {
-        if (dialog.open && (state.phase!==next.phase || dialog.querySelector('[data-act=confirm]'))) dialog.close();
+        if (dialog.open && (state.me!==next.me || (state.phase!==next.phase && !dialog.classList.contains('avatarEditor')) || dialog.querySelector('[data-act=confirm]'))) dialog.close();
       }
-      const redealt=state.phase==='clues' && next.phase==='clues' && next.deal!==state.deal;
+      const redealt=state.deal && next.deal && next.deal!==state.deal;
       if (redealt) {
-        dialog.close();
+        if (!dialog.classList.contains('avatarEditor')) dialog.close();
         if (next.me) toast(t('New cards! Check yours again.'));
       }
+      if (state.phase==='confirm' && next.phase!=='confirm') $('#toast').hidden=true;
       const myTurn=next.speaker && next.me===next.speaker && (redealt || next.speaker!==state.speaker);
       if (myTurn) ping([550,740,880]);
       else if (next.phase!==state.phase || (host && state.players.length<next.players.length))
@@ -389,6 +403,18 @@ async function refresh() {
     }
     if (!changed && !dialog.open && !host && !next.me && state && !state.me && state.phase===next.phase && state.full===next.full && previous) {
       state=next; previous=raw; return;
+    }
+    // A profile update must not reset a guess or close a privately revealed card.
+    const withoutAvatars=(key,value)=>key==='slot'||key==='photoId'?undefined:value;
+    if (!changed && state?.players && next.players && state.revision===next.revision &&
+        JSON.stringify(state,withoutAvatars)===JSON.stringify(next,withoutAvatars)) {
+      state=next;
+      for (const el of document.querySelectorAll('[data-face]')) {
+        const p=who(el.dataset.face);
+        if (p && el.dataset.picture!==String(p.photoId ?? p.slot)) el.outerHTML=face(p);
+      }
+      previous=raw;
+      return;
     }
     const guideChanged=changed || next.mode!==state?.mode || next.clueRounds!==state?.clueRounds;
     state=next;
@@ -413,11 +439,16 @@ async function send(action,fields={}) {
     const r=await fetch(prefix+'/action',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action,revision:state.revision,...fields}),signal:AbortSignal.timeout(5000)});
     const data=await r.json();
-    if (!r.ok) toast(t(data.error));
+    if (!r.ok) {
+      if (action==='avatar' && dialog.open && dialog.classList.contains('avatarEditor')) dialog.querySelector('[role=alert]').textContent=t(data.error);
+      else toast(t(data.error));
+      if (action==='join' && data.error==='Invalid avatar. Choose another image.') localStorage.removeItem(avatarKey);
+    }
     else if (action==='join' || action==='rename') {
       draft=fields.name.trim();
       localStorage.setItem('nickname',draft);
     }
+    return r.ok;
   } catch {toast(t('Connection interrupted. Check the game before retrying.'));}
   finally {writing=false; previous=null; refresh();}
 }
@@ -439,7 +470,7 @@ document.addEventListener('submit',e=>{
     const name=$('#nickname').value;
     dialog.close();
     send('rename',{name});
-  } else send('join',{name:$('#name').value});
+  } else send('join',{name:$('#name').value,avatar:preferredAvatar()});
 });
 document.addEventListener('change',e=>{
   if (e.target.id==='network') {urlIndex=Number(e.target.value); render();}
@@ -448,6 +479,7 @@ document.addEventListener('click',async e=>{
   const button=e.target.closest('button');
   if (!button) return;
   const {act,id}=button.dataset;
+  if (!act) return;
   if (!audio && window.AudioContext) audio=new AudioContext();
   if (audio?.state==='suspended') audio.resume();
   if (act==='language') {
@@ -463,6 +495,7 @@ document.addEventListener('click',async e=>{
     if ($('#guess')) $('#guess').value=guess||'';
     return;
   }
+  if (act==='editAvatar') return editAvatar();
   if (act==='help') return help();
   if (act==='dismiss') return dialog.close();
   if (act==='fullscreen') {
@@ -503,15 +536,15 @@ document.addEventListener('click',async e=>{
   if (act==='mode' || act==='pack' || act==='wordLang' || act==='clueRounds') return chooseSetting(act);
   if (act==='option') {
     const {kind,index}=button.dataset;
-    const value=(kind==='mode'?['No Word','Related Word']:state.packs)[index];
+    const value=(kind==='mode'?['No Word','No final guess']:state.packs)[index];
     dialog.close();
     if (value!==state[kind]) return send(kind,{[kind]:value});
     return;
   }
-  if (act==='redeal') return confirmDo(t('Change the word for everyone?'),t('Start round one again with new words. The impostor and speaking order stay the same.'),'ROLL',act);
+  if (act==='redeal') return confirmDo(t('Change the word for everyone?'),t('Everyone confirms a new word before round one restarts. Roles and speaking order stay the same.'),'ROLL',act);
   if (act==='resetScore') return confirmDo(t('Reset the score?'),t('Both sides will start at zero. Players and settings stay the same.'),t('Reset score'),act);
   if (act==='skip') return confirmDo(t('Skip the last guess?'), t('The group will win immediately. Use this if the impostor can’t play.'),t('Skip guess'),act);
-  if (act==='passAway') return confirmDo(t('Pass the turn?'),nameOf(state.speaker)+t(' appears offline. Confirm they’ve given their clue before continuing.'),t('Pass turn'),act);
+  if (act==='skipSpeaker') return confirmDo(t('Skip speaker')+'?',nameOf(state.speaker)+t(' will lose this turn.'),t('Skip speaker'),act);
   if (act==='expand') return modal('<img src="/host/qr/'+urlIndex+`" alt="${t('Join code')}"><h3>`+state.urls[urlIndex].slice(7)+'</h3>','bigQR');
   if (act==='copy') {
     try {await navigator.clipboard.writeText(state.urls[urlIndex]); toast(t('Join link copied!'));}
@@ -520,15 +553,11 @@ document.addEventListener('click',async e=>{
   }
   if (act==='peek') {
     if (button.classList.contains('revealed')) return hideWord();
+    clearTimeout(peekTimer);
     button.classList.add('revealed');
-    const theme=state.theme?`<span class="theme">${t('Theme · ')}`+esc(localized(state.theme,state.otherTheme))+'</span>':'';
-    button.innerHTML='<strong>'+(state.bluff?t('You’re the impostor!'):esc(localized(state.word,state.otherWord)))+'</strong>'+theme+`<small>${t('Tap to hide')}</small>`;
-    peekTimer=setTimeout(hideWord,6000);
-    if (state.phase==='clues') {
-      // Recording a peek must not redraw the card while it's visible.
-      fetch('/action',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:'peek',revision:state.revision})}).catch(()=>{});
-    }
+    button.classList.toggle('impostor',!!state.bluff);
+    button.innerHTML='<strong>'+(state.bluff?t('You’re the impostor!'):esc(localized(state.word,state.otherWord)))+'</strong><small>'+t('Tap to hide')+'</small>';
+    if (state.phase!=='confirm') peekTimer=setTimeout(hideWord,6000);
     return;
   }
   if (act==='confirm') {
