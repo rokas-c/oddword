@@ -23,7 +23,7 @@ If macOS reports a permissions error, open Terminal in the extracted folder and 
 ## Join and play
 
 1. Connect the phones and host computer to the same local network. Scan the QR code **on your host screen** or type the address beneath it. The screenshot above uses a demo code.
-2. Enter a nickname on each phone. The host can join on a phone too.
+2. Enter a nickname on each phone. The host can join on a phone too. Tap **Change avatar** under your name to pick a face, upload a photo or take one. Adjust the crop and tap **Save avatar**.
 3. Choose the lobby settings and select **Start game** once at least three players have joined.
 
 | Join the room | Give a clue | Vote on your phone |
@@ -54,7 +54,7 @@ Word pairs live in [words.en.json](lib/words.en.json) and [words.json](lib/words
 - **No Word** gives the impostor a role card. If they go first, they also see the theme. An eliminated impostor can steal the win by guessing the group's word.
 - **Related Word** gives the impostor a different but similar word. Nobody sees a role label. There is no final guess.
 
-Tap your card to peek. When the screen shows your name, say a new one-word clue and tap **Done speaking**. The order stays the same until voting opens automatically at the end of the last round. A tie allows an immediate runoff or another set of clues. If an innocent player is eliminated, survivors keep their cards and play the same number of rounds again. The impostor wins by reaching the last two.
+Tap your card to peek. When the screen shows your name, say a new one-word clue and tap **Done speaking**. The order stays the same until voting opens automatically at the end of the last round. If the vote ties, only the remaining players outside the tie vote again, choosing among the tied players. If the revote ties, only the players still tied give one extra clue each. Everyone else still in the game can vote, including anyone who just dropped out of the tie. Repeat until one player gets the most votes. If everyone ties, each player gives one more clue before a fresh normal vote. If an innocent player is eliminated, survivors keep their cards and play the same number of rounds again. The impostor wins by reaching the last two.
 
 ## Test and take screenshots
 
@@ -76,7 +76,7 @@ Bots simulate turns and make random legal votes and guesses. They do not speak o
 
 This build runs **one room on a trusted local network**. It uses HTTP, listens on all IPv4 interfaces and accepts host commands only through the local loopback address. Do not forward the port to the public internet. A public service would need encrypted transport, authenticated hosts and room access controls. The game requires a running Node.js server.
 
-Room state lives in memory. A cookie reconnects each player, and the browser stores the nickname, menu language and sound preference. If a phone cannot join, check that it uses the displayed LAN address and the same network. Guest Wi-Fi and VPNs may isolate devices.
+Room state lives in memory. A cookie reconnects each player, and the browser stores the nickname, avatar, menu language and sound preference. Only the cropped 160 × 160 photo is sent to the room. Selecting a built-in face replaces the photo in your browser and on the server. If a phone cannot join, check that it uses the displayed LAN address and the same network. Guest Wi-Fi and VPNs may isolate devices.
 
 ## Development
 

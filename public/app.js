@@ -28,6 +28,7 @@ const peekLabel=()=>icon('eye')+t('Tap to see your card');
 const paths = {
   rounds:'M12 2a10 10 0 1 1-10 10A10 10 0 0 1 12 2M12 6v6l4 2',
   globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
+  upload:'M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4',
   camera:'M3 7h4l2-3h6l2 3h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1V8q0-1 1-1M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   bot:'M12 3v4M10 3h4M5 7h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V9q0-2 2-2M8 12v2m8-2v2m-6 3h4',
   pause:'M8 5v14M16 5v14',
@@ -61,7 +62,8 @@ function face(p) {
 }
 function avatar(p) {
   if (p.id!==state.me) return face(p);
-  return '<button class="editFace" data-act="editAvatar" aria-label="'+t('Change avatar')+'">'+face(p)+'</button>';
+  return '<button class="editFace" data-act="editAvatar" aria-haspopup="dialog" aria-label="'+t('Change avatar')+'">'+
+    face(p)+'<span class="cameraBadge">'+icon('camera')+'</span></button>';
 }
 function toast(msg) {
   const status = $('#toast');
@@ -86,7 +88,11 @@ function header() {
   const languages='<div class="languages" role="group" aria-label="'+t('Display language')+'">'+
     ['en','lt'].map(code=>'<button data-act="language" data-lang="'+code+'" lang="'+code+'" title="'+wordLanguage(code)+'" aria-label="'+wordLanguage(code)+'" aria-pressed="'+(code===language)+'">'+code.toUpperCase()+'</button>').join('')+'</div>';
   const fullscreen=host && document.fullscreenEnabled?`<button class="tool sound" data-act="fullscreen" aria-label="${t('Toggle fullscreen')}" title="${t('Toggle fullscreen')}">`+icon('expand')+'</button>':'';
-  $('header').innerHTML = '<div class="label">'+(host?icon('screen')+` ${t('Host screen')}`:state?.me?avatar(who(state.me))+'<span>'+nameOf(state.me)+'</span>':icon('phone')+' '+t('Player'))+'</div><nav>'+languages+fullscreen+'<button class="tool sound" aria-label="'+(sound?t('Mute'):t('Enable'))+`${t(' sounds')}" data-act="sound">`+icon(sound?'sound':'muted')+'</button>'+'<button class="tool rules" data-act="help" aria-label="'+t('How to play')+'">'+icon('help')+'<span>'+t('How to play')+'</span></button>'+'</nav>';
+  const profile=state?.me && !host ?
+    '<button class="profile" data-act="editAvatar" aria-haspopup="dialog"><span class="profileFace" aria-hidden="true">'+face(who(state.me))+'</span>'+
+      '<span><span class="profileName">'+nameOf(state.me)+'</span><span class="changeAvatar">'+t('Change avatar')+'</span></span></button>' :
+    '<div class="label">'+(host?icon('screen')+' '+t('Host screen'):icon('phone')+' '+t('Player'))+'</div>';
+  $('header').innerHTML = profile+'<nav>'+languages+fullscreen+'<button class="tool sound" aria-label="'+(sound?t('Mute'):t('Enable'))+`${t(' sounds')}" data-act="sound">`+icon(sound?'sound':'muted')+'</button>'+'<button class="tool rules" data-act="help" aria-label="'+t('How to play')+'">'+icon('help')+'<span>'+t('How to play')+'</span></button>'+'</nav>';
 }
 header();
 function modal(body, cls='') {
@@ -115,7 +121,7 @@ function help() {
     '<p>'+role+'</p><ol>'+steps.map(([title,text],i)=>'<li><strong>'+title+'</strong>'+text+
     (i===1?'<div class="example">'+t('Example: Your card says “Sea”. You could say “waves”. Someone else might say “salt”.')+'</div>':'')+'</li>').join('')+
     '</ol><details><summary>'+t('What happens after the vote?')+'</summary><p>'+ending+'</p><p>'+
-    t('If the wrong person is out, keep your cards and play on. If only two are left, the impostor wins. A tie means one extra clue each, then a vote between the leaders. Another tie is settled by a random draw.')+
+    t('If an innocent player is out, keep your cards and play on. If only two are left, the impostor wins. Only players still in the game who are outside the tie can vote in a runoff. If the runoff ties, only those still tied give another clue each. If everyone ties, each player gives one more clue before a fresh vote.')+
     '</p></details>'+btn('dismiss',t('Got it')),'guide');
   dialog.scrollTop=0;
 }
@@ -272,13 +278,19 @@ function playing() {
     return '<h2>'+t('Check your card')+'</h2><p>'+t('Keep your screen private.')+'</p>'+card+
       '<div class="responses">'+buttons+(state.bluff?'':'<p>'+t('Requesting a new word is anonymous.')+'</p>')+'</div>'+reset;
   }
-  const draw=state.drawn?'<p class="badge">'+t('Second tie. Drawn at random: ')+nameOf(state.drawn)+'</p>':'';
   const label=tied.length && clues?t('Tie-breaker'):clues?t('Clue round ')+state.clueRound+t(' of ')+state.clueRounds:t('Vote ')+turn+' · '+modeLabel(state.mode);
   let content = '<span class="badge">'+label+'</span>';
-  if (clues && tied.length) content+='<p>'+t('One more clue each. Then vote between ')+tied.map(nameOf).join(', ')+'.</p>';
+  const allTied=tied.length===alive.length;
+  function tieMessage(extraClues) {
+    if (allTied) return '<p>'+t('Everyone gives one more clue, then a fresh vote starts.')+'</p>';
+    const names=new Intl.ListFormat(language).format(tied.map(nameOf));
+    const message=t(extraClues?'One more clue each from ':'Tied players · ')+names+'.';
+    return '<p>'+message+'</p><p>'+t(tied.includes(me)?'You’re tied. The other players will vote.':'Only players outside the tie can vote.')+'</p>';
+  }
+  if (clues && tied.length) content+=tieMessage(true);
   if (phase==='guess') {
     const mine=me===impostor;
-    return draw+`<span class="badge">${t('Impostor caught')}</span><h2>${t('One last guess!')}</h2>`+avatar(who(impostor))+
+    return `<span class="badge">${t('Impostor caught')}</span><h2>${t('One last guess!')}</h2>`+avatar(who(impostor))+
       (mine?`<p>${t('Guess the group’s word to steal the win.')}`+(language==='lt'?` ${t('Lithuanian accents are optional.')}`:'')+`</p><form id="guessForm"><label for="guess">${t('Your guess')}</label><input id="guess" maxlength="48" autocomplete="off" placeholder="${t('Enter your guess')}" required>`+btn('guess',t('Review guess ')+icon('arrow'))+'</form>':
       '<h3>'+nameOf(impostor)+`${t(' is the impostor.')}</h3><p>${t('Keep the word quiet while they guess on their phone.')}</p>`+
       (state.controls?btn('skip',t('Skip guess'),'primary')+reset:`<p>${t('Waiting for their guess…')}</p>`));
@@ -286,7 +298,7 @@ function playing() {
   if (phase==='end') {
     const guess=localized(state.guess,state.otherGuess);
     const second=guess===null?`${t('Impostor')}<h3>${(winner==='Group'?t('Impostor caught'):t('Survived'))}</h3>`:`${t('Last guess')}<h3>`+esc(guess||t('Skipped'))+'</h3>';
-    return draw+`<span class="badge">${t('Game over')}</span><h2>`+(winner==='Impostor'?t('Impostor wins!'):t('Group wins!'))+'</h2><div class="culprit">'+avatar(who(impostor))+`<span>${t('Impostor')}</span><h3>`+nameOf(impostor)+'</h3></div>'+
+    return `<span class="badge">${t('Game over')}</span><h2>`+(winner==='Impostor'?t('Impostor wins!'):t('Group wins!'))+'</h2><div class="culprit">'+avatar(who(impostor))+`<span>${t('Impostor')}</span><h3>`+nameOf(impostor)+'</h3></div>'+
       (state.guess && winner==='Impostor'?`<p>${t('A correct guess stole the win!')}</p>`:'')+
       `<div class="answers"><div>${t('Group word')}<h3>`+esc(words[0])+'</h3></div><div>'+second+'</div></div>'+
       scoreboard()+`<p>${t('Final vote')}</p>`+roster(tally.map(t=>who(t.id)),'counts')+
@@ -294,13 +306,13 @@ function playing() {
   }
   if (phase==='result') {
     if (tied.length) {
-      content+=`<h2>${t('It’s a tie!')}</h2><p>${t('Runoff between ')}`+tied.map(nameOf).join(', ')+'.</p>';
+      content+='<h2>'+t(allTied?'Everyone tied!':state.tieClues?'Tied again!':'It’s a tie!')+'</h2>'+tieMessage(state.tieClues);
     } else {
-      content+=draw+'<h2>'+nameOf(state.drawn || tally[0].id)+`${t(' is out!')}</h2><p>${t('They were innocent. The impostor is still in.')}</p>`;
+      content+='<h2>'+nameOf(tally[0].id)+`${t(' is out!')}</h2><p>${t('They were innocent. The impostor is still in.')}</p>`;
     }
     const more=language==='lt'?'Dar '+roundCount(state.clueRounds):state.clueRounds===1?'1 more round':state.clueRounds+' more rounds';
     return content+roster(tally.map(t=>who(t.id)),'counts')+(state.controls?
-      (tied.length?btn('open',t('Start tie-breaker')):btn('next',more+icon('arrow')))+reset:
+      (tied.length?btn('open',t(state.tieClues?'Start extra clues':'Start revote')):btn('next',more+icon('arrow')))+reset:
       `<p>${t('Waiting for the host…')}</p>`);
   }
   const speaker=clues && who(state.speaker);
@@ -312,7 +324,10 @@ function playing() {
     content+='<div class="meter"><progress aria-label="'+t('Clues given')+'" value="'+(total-remaining)+'" max="'+total+'"></progress>'+
       '<span>'+t('Clues left before voting')+' · '+remaining+'</span></div>';
     content+='<div class="starter" role="status">'+avatar(speaker)+`<div><small>${t('Speaking now · ')}`+(position+1)+t(' of ')+order.length+'</small><h2>'+esc(speaker.name)+(mine?t(', your turn!'):'')+'</h2></div></div>';
-  } else content+='<h2>'+(tied.length?t('Runoff vote'):t('Who’s the impostor?'))+'</h2>';
+  } else {
+    content+='<h2>'+(tied.length?t('Runoff vote'):t('Who’s the impostor?'))+'</h2>';
+    if (tied.length) content+=tieMessage(false);
+  }
   if (out) content+=`<p>${t('You’re out. Watch the rest of the game.')}</p>`;
   if (state.word || state.bluff) content+=card;
   if (clues) {
@@ -327,14 +342,16 @@ function playing() {
     if (state.controls && turn===1 && !tied.length) content+=btn('redeal',icon('replay')+'ROLL · '+t('New word'),'redeal');
     content+=roster(order.map(who),'order');
   } else {
-    const votes=alive.filter(p=>p.voted).length;
-    if (host || out || player.voted) {
+    const voters=state.voters.map(who);
+    const votes=voters.filter(p=>p.voted).length;
+    if (!voters.includes(player) || player.voted) {
       content+=player?.voted?`<h3>${t('Vote locked in!')}</h3>`:'';
-      content+='<div class="meter"><progress aria-label="'+t('Votes received')+'" value="'+votes+'" max="'+alive.length+'"></progress>'+
-        '<span>'+t('Votes in · ')+votes+t(' of ')+alive.length+'</span></div>'+roster(alive,'ballots');
+      content+='<div class="meter"><progress aria-label="'+t('Votes received')+'" value="'+votes+'" max="'+voters.length+'"></progress>'+
+        '<span>'+t('Votes in · ')+votes+t(' of ')+voters.length+'</span></div>'+roster(voters,'ballots');
       if (state.controls) content+=btn('close',t('Close voting early'),'primary',!votes);
     } else {
-      content+=`<p>${t('Choose someone to vote out.')}</p>`+roster(alive.filter(p=>p!==player && (!tied.length || tied.includes(p.id))),'choose');
+      if (!tied.length) content+=`<p>${t('Choose someone to vote out.')}</p>`;
+      content+=roster(alive.filter(p=>p!==player && (!tied.length || tied.includes(p.id))),'choose');
     }
   }
   return content+reset;

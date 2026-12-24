@@ -37,8 +37,8 @@ function editAvatar() {
     dialog.scrollTop=0;
   }
   function error(message) {body.querySelector('[role=alert]').textContent=t(message);}
-  function button(key,label,cls='learn') {
-    return '<button class="'+cls+'" data-editor="'+key+'">'+t(label)+'</button>';
+  function button(key,label,cls='learn',art) {
+    return '<button class="'+cls+'" data-editor="'+key+'">'+(art?icon(art):'')+t(label)+'</button>';
   }
   const back=button('back','Back','plain');
   async function save(value) {
@@ -55,9 +55,9 @@ function editAvatar() {
     clean();
     const options=Array.from({length:16},(_,slot)=>
       '<button data-editor="pick" data-slot="'+slot+'" aria-label="'+t('Avatar')+' '+(slot+1)+'" aria-pressed="'+(selected===slot)+'">'+face({slot})+'</button>').join('');
-    page('Choose an avatar','<div class="faceGrid">'+options+'</div>'+
-      button('random','Randomize')+'<div class="photoChoices">'+button('camera','Take a photo')+button('upload','Upload a photo')+'</div>'+
-      '<input type="file" hidden accept="image/*">'+button('save','Save avatar','primary'));
+    page('Choose an avatar','<div class="photoChoices">'+button('upload','Upload a photo','learn','upload')+
+      button('camera','Take a photo','learn','camera')+'</div><input type="file" hidden accept="image/*">'+
+      '<div class="faceGrid">'+options+'</div>'+button('random','Randomize')+button('save','Save avatar','primary'));
     body.querySelector('[data-editor=save]').disabled=selected===null;
   }
   function select(slot) {

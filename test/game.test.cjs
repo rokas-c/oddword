@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
 const Game = require('../lib/game.cjs');
 const groupedPacks=require('../lib/family.json');
 
@@ -305,7 +306,7 @@ test('Human turns cannot be skipped by bots, including after a reload',()=>{
   assert.throws(()=>host('stepBot'));
 });
 
-test('Tied bots can only vote for eligible runoff candidates',()=>{
+test('Only bots outside the tie vote, and only for eligible runoff candidates',()=>{
   const {game,host,play}=room();
   host('devOn');
   host('addBots',{amount:4});
@@ -315,10 +316,14 @@ test('Tied bots can only vote for eligible runoff candidates',()=>{
   const [a,b,c,d]=game.players;
   for (const [voter,target] of [[a,b],[b,a],[c,b],[d,a]]) play(voter,'vote',{id:target.id});
   host('open');
-  while(game.phase==='clues') host('stepBot');
-  for(let i=0;i<4;i++) host('stepBot');
-  assert.equal(game.tally.filter(x=>x.count).length,2);
-  assert.ok(game.tally.filter(x=>x.count).every(x=>[a.id,b.id].includes(x.id)));
+  for (const voter of [c,d]) {
+    assert.equal(game.pendingBot(),voter);
+    host('stepBot');
+  }
+  // An eliminated impostor bot may already be waiting to make its final guess.
+  assert.notEqual(game.phase,'vote');
+  assert.equal(game.tally.reduce((sum,x)=>sum+x.count,0),2);
+  assert.ok(game.tally.every(x=>[a.id,b.id].includes(x.id)));
 });
 
 test('No Word protects roles and accepts Lithuanian guesses without accents',()=>{
@@ -450,56 +455,149 @@ test('Only hosts skip live turns, including the last speaker, once per revision'
   assert.throws(()=>host('skipSpeaker'));
 });
 
-for(const three of [false,true]) test('Runoff limits votes and draws only from the final leaders ('+(three?3:2)+' initial candidates)',()=>{
+for (const [initial,remaining] of [[2,2],[3,3],[3,2]]) test('Only remaining leaders give clues after a tied revote ('+initial+' to '+remaining+')',()=>{
   const {game,host,play}=room(6);
   host('start');
   confirmAll(game);
   const [a,b,c,d,e,f]=game.players;
-  const ballot=targets=>targets.forEach((p,i)=>play(game.players[i],'vote',{id:p.id}));
+  game.impostor=f.id;
+  const order=game.order.slice();
+  const deal=game.deal;
   for(let i=0;i<18;i++) host('skipSpeaker');
-  ballot(three?[b,c,a,a,b,c]:[b,a,a,b,a,b]);
-  assert.equal(game.tied.length,three?3:2);
+  const firstVote=game.revision;
+  const targets=initial===3?[b,c,a,a,b,c]:[b,a,a,b,a,b];
+  targets.forEach((p,i)=>play(game.players[i],'vote',{id:p.id}));
+  assert.equal(game.phase,'result');
+  assert.equal(game.view(null,true).tieClues,false);
+  assert.equal(game.tied.length,initial);
   assert.throws(()=>host('next'));
   assert.throws(()=>play(b,'open'));
   play(a,'open');
-  assert.throws(()=>host('redeal'));
-  assert.throws(()=>play(a,'vote',{id:b.id}));
-  for(let i=0;i<6;i++) {
-    assert.equal(game.view(null,true).clueRounds,1);
-    host('skipSpeaker');
-  }
   assert.equal(game.phase,'vote');
-  assert.throws(()=>play(a,'vote',{id:a.id}));
-  assert.throws(()=>play(b,'vote',{id:d.id}));
+  assert.equal(game.votes.size,0);
+  assert.equal(game.tally,null);
+  assert.throws(()=>play(f,'vote',{id:b.id,revision:firstVote}));
   assert.throws(()=>play(f,'vote',{id:e.id}));
-  if(!three) assert.throws(()=>play(a,'vote',{id:c.id}));
-  ballot([b,a,a,b,b,a]);
-  assert.ok([a.id,b.id].includes(game.drawn));
-  assert.deepEqual(game.out,[game.drawn]);
-  assert.equal(game.view(null,true).drawn,game.drawn);
-  assert.throws(()=>host('open'));
-  if(game.phase==='result'){
-    host('next');
-    assert.equal(game.drawn,null);
-    assert.equal(game.view(null,true).clueRounds,3);
-    assert.ok(!game.order.includes(game.out[0]));
+
+  // A repeated tie never eliminates someone at random.
+  for(let round=0;round<2;round++){
+    const excluded=round===0?initial:remaining;
+    const voters=game.players.slice(excluded);
+    assert.deepEqual(game.view(null,true).voters,voters.map(p=>p.id));
+    for (const p of game.players.slice(0,excluded)) {
+      assert.throws(()=>play(p,'vote',{id:p===a?b.id:a.id}));
+    }
+    const votes=remaining===3?[a,b,c]:voters.length===4?[a,b,a,b]:[a,b];
+    votes.forEach((p,i)=>play(voters[i],'vote',{id:p.id}));
+    if (votes.length<voters.length) host('close');
+    const candidates=game.players.slice(0,remaining).map(p=>p.id);
+    assert.deepEqual(game.tied,candidates);
+    assert.equal(game.view(a.token,false).tieClues,true);
+    assert.deepEqual(game.out,[]);
+    host('open');
+    assert.deepEqual(game.order,order.filter(id=>candidates.includes(id)));
+    assert.throws(()=>host('redeal'));
+    assert.throws(()=>play(d,'done'));
+    assert.throws(()=>play(a,'vote',{id:b.id}));
+    for(const id of game.order){
+      const board=game.view(null,true);
+      assert.equal(board.clueRounds,1);
+      assert.equal(board.speaker,id);
+      assert.equal(board.deal,deal);
+      play(game.players.find(p=>p.id===id),'done');
+    }
+    assert.equal(game.phase,'vote');
+    assert.throws(()=>play(f,'vote',{id:game.players[remaining].id}));
   }
+  for (const voter of game.players.slice(remaining)) play(voter,'vote',{id:a.id});
+  assert.deepEqual(game.out,[a.id]);
+  assert.equal(game.tally.length,remaining);
+  assert.throws(()=>host('open'));
+  host('next');
+  assert.equal(game.view(null,true).clueRounds,3);
+  assert.equal(game.order.length,5);
+  assert.ok(!game.order.includes(a.id));
+  assert.deepEqual(game.tied,[]);
 });
 
-test('A decisive runoff eliminates the winner of the vote without drawing lots',()=>{
+test('A decisive revote eliminates the leader without extra clues',()=>{
   const {game,host,play}=room(4);
   host('clueRounds',{clueRounds:1});
   host('start');
   confirmAll(game);
   const [a,b,c,d]=game.players;
-  for(const last of [b,a]){
-    for(let i=0;i<4;i++) host('skipSpeaker');
-    for(const [p,target] of [[a,b],[b,a],[c,a],[d,last]]) play(p,'vote',{id:target.id});
-    if(last===b) host('open');
-  }
+  for(let i=0;i<4;i++) host('skipSpeaker');
+  for(const [p,target] of [[a,b],[b,a],[c,a],[d,b]]) play(p,'vote',{id:target.id});
+  host('open');
+  assert.equal(game.phase,'vote');
+  play(c,'vote',{id:a.id});
+  const waiting=game.view(a.token,false);
+  assert.deepEqual(waiting.voters,[c.id,d.id]);
+  assert.deepEqual(waiting.players.filter(p=>p.voted).map(p=>p.id),[c.id]);
+  assert.ok(game.view(d.token,false).players.every(p=>!p.voted));
+  assert.throws(()=>play(b,'vote',{id:a.id}));
+  play(d,'vote',{id:a.id});
   assert.deepEqual(game.out,[a.id]);
-  assert.equal(game.drawn,null);
   assert.throws(()=>host('open'));
+});
+
+test('An early close and a tied revote restrict bot clues to the leaders',()=>{
+  const {game,host,play}=room();
+  host('devOn');
+  host('addBots',{amount:5});
+  host('pauseBots');
+  host('start');
+  while(game.phase==='clues') host('stepBot');
+  const [a,b,c,d]=game.players;
+  for(let i=0;i<2;i++){
+    play(c,'vote',{id:a.id});
+    play(d,'vote',{id:b.id});
+    host('close');
+    host('open');
+  }
+  assert.equal(game.phase,'clues');
+  const speakers=[];
+  for(let i=0;i<2;i++){
+    speakers.push(game.pendingBot().id);
+    host('stepBot');
+  }
+  assert.deepEqual(new Set(speakers),new Set([a.id,b.id]));
+  assert.equal(game.phase,'vote');
+  for(let i=0;i<3;i++) host('stepBot');
+  assert.deepEqual(game.tally.map(x=>x.id).sort(),[a.id,b.id].sort());
+  assert.equal(game.out.length,1);
+});
+
+test('A full tie leads to one extra clue each and a fresh vote, even after an elimination',()=>{
+  const {game,host,play}=room(4);
+  host('start');
+  confirmAll(game);
+  const [a,b,c,d]=game.players;
+  game.impostor=c.id;
+  while(game.phase==='clues') host('skipSpeaker');
+  play(a,'vote',{id:d.id});
+  host('close');
+  host('next');
+  while(game.phase==='clues') host('skipSpeaker');
+  for (const [voter,target] of [[a,b],[b,c],[c,a]]) play(voter,'vote',{id:target.id});
+  assert.equal(game.view(null,true).tieClues,true);
+  host('open');
+  assert.equal(game.phase,'clues');
+  assert.equal(game.view(null,true).clueRounds,1);
+  for(let i=0;i<3;i++) host('skipSpeaker');
+  assert.equal(game.phase,'vote');
+  assert.deepEqual(game.tied,[]);
+  assert.deepEqual(game.view(null,true).voters,[a.id,b.id,c.id]);
+  assert.throws(()=>play(d,'vote',{id:b.id}));
+  play(a,'vote',{id:b.id});
+  play(b,'vote',{id:a.id});
+  host('close');
+  assert.equal(game.view(null,true).tieClues,false);
+  host('open');
+  assert.deepEqual(game.view(null,true).voters,[c.id]);
+  assert.throws(()=>play(d,'vote',{id:b.id}));
+  play(c,'vote',{id:a.id});
+  assert.deepEqual(game.out,[d.id,a.id]);
 });
 
 test('A phone host who is the impostor never gets a category or secret during play',()=>{
@@ -560,5 +658,42 @@ test('Invalid avatars never overwrite a profile or create a player',()=>{
     assert.throws(()=>play(a,'avatar',{avatar}),/Invalid avatar/);
     assert.throws(()=>play({token:'other'},'join',{name:'Guest',avatar}),/Invalid avatar/);
     assert.deepEqual(game.view(null,true),before);
+  }
+});
+
+// 160×160 canvas.toDataURL('image/jpeg', 0.8) from each browser engine.
+for (const engine of ['webkit','chromium']) test(engine+' photo can be saved, reused on join and replaced',()=>{
+  const photo=readFileSync(__dirname+'/fixtures/'+engine+'-solid.jpg');
+  const avatar=photo.toString('base64');
+  const {game,play}=room(2);
+  const [a,b]=game.players;
+  play(a,'avatar',{avatar});
+  const {photoId,photo:stored}=a;
+  assert.ok(photoId);
+  assert.equal(game.view(b.token,false).players[0].photoId,photoId);
+  assert.ok(!stored.includes('JFIF') && !stored.includes('Exif') && !stored.includes('ICC_PROFILE'));
+  // Keep the frame, tables, restart interval (if present) and compressed scan intact.
+  const firstTableOrFrame=Buffer.from([0xff,engine==='webkit'?0xc0:0xdb]);
+  assert.deepEqual(stored.subarray(2),photo.subarray(photo.indexOf(firstTableOrFrame)));
+  play(a,'leave');
+  play(a,'join',{name:a.name,avatar});
+  const rejoined=game.players.at(-1);
+  assert.deepEqual(rejoined.photo,stored);
+  play(a,'avatar',{avatar:4});
+  assert.equal(rejoined.slot,4);
+  assert.equal(rejoined.photoId,undefined);
+  assert.equal(rejoined.photo,undefined);
+});
+
+test('Reject malformed JPEG restart intervals and unexpected scan markers',()=>{
+  const original=readFileSync(__dirname+'/fixtures/webkit-solid.jpg');
+  const interval=original.indexOf(Buffer.from([0xff,0xdd]));
+  const first=original.indexOf(Buffer.from([0xff,0xd0]));
+  assert.ok(interval>0 && first>interval);
+  const {game,play}=room(1);
+  for (const [offset,value] of [[interval+3,3],[interval+5,0],[first+1,0xd1],[first+1,0xda]]) {
+    const photo=Buffer.from(original);
+    photo[offset]=value;
+    assert.throws(()=>play(game.players[0],'avatar',{avatar:photo.toString('base64')}),/Invalid avatar/);
   }
 });
