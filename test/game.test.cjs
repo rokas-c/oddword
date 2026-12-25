@@ -960,3 +960,25 @@ test('Duplicate slots and unknown or malformed outfits cannot change a profile o
     assert.deepEqual(game.view(null,true),before);
   }
 });
+
+test('Room scenery follows the host, persists across games and never changes a private card',()=>{
+  const {game,host,play}=room(4);
+  const [phone,guest]=game.players;
+  assert.equal(game.view(null,false).scenery,'classic');
+  assert.throws(()=>play(guest,'scenery',{scenery:'summer'}));
+  for (const scenery of ['winter','summer','halloween','space','spring','classic']) {
+    play(phone,'scenery',{scenery});
+    for (const view of [game.view(null,true),game.view(null,false),game.view(guest.token,false)]) {
+      assert.equal(view.scenery,scenery);
+      assert.equal(view.theme,undefined);
+    }
+  }
+  for(const scenery of ['<svg>',[],null,'Winter']) assert.throws(()=>host('scenery',{scenery}));
+  host('scenery',{scenery:'winter'});
+  host('start');
+  const before=game.view(guest.token,false);
+  assert.throws(()=>host('scenery',{scenery:'summer'}));
+  assert.deepEqual(game.view(guest.token,false),before);
+  host('lobby');
+  assert.equal(game.view(guest.token,false).scenery,'winter');
+});

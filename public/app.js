@@ -39,8 +39,10 @@ let state, previous, reading = false, writing = false, again = false, urlIndex =
 let noticeTimer, peekTimer, audio, sound = localStorage.getItem('sound') !== 'off';
 let confirmAction, draft = localStorage.getItem('nickname') || '';
 let screenshot = false;
-const peekLabel=()=>icon('eye')+t('Tap to see your card');
+const peekLabel=()=>'<span class="cardBack">'+icon('eye')+t('Tap to see your card')+'</span>';
 const paths = {
+  vibration:'M8 4h8v16H8zM4 7v10M1 10v4M20 7v10M23 10v4',
+  palette:'M12 2a10 10 0 1 0 0 20c4 0 0-5 3-6s7 1 7-5c0-5-5-9-10-9ZM7 11h.2M10 7h.2M15 7h.2M18 11h.2',
   smile:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 14q4 6 8 0M9 9v.5m6-.5v.5',
   sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
   rounds:'M12 2a10 10 0 1 1-10 10A10 10 0 0 1 12 2M12 6v6l4 2',
@@ -77,7 +79,7 @@ function face(p) {
   const attrs=p.id?' data-face="'+p.id+'" data-picture="'+pictureKey(p)+'"':'';
   const art=p.photoId?'<img src="/avatar/'+p.photoId+'" alt="">':'<i></i><i></i>';
   const gear=outfitArt(p.accessory);
-  return '<span class="avatar '+(p.photoId?'photo':'a'+p.slot)+'"'+attrs+'>'+art+gear+'</span>';
+  return '<span class="avatar '+(p.out?'spirit ':'')+(p.photoId?'photo':'a'+p.slot)+'"'+attrs+'>'+art+gear+'</span>';
 }
 function avatar(p) {
   if (p.id!==state.me) return face(p);
@@ -281,7 +283,7 @@ function scoreboard() {
 function lobby() {
   const {players,max} = state, n=players.length;
   const need=n<state.minimum ? (n===state.minimum-1?t('1 more player needed'):t('Players needed')+' · '+(state.minimum-n)) : t('Everyone in?');
-  const selector = '<div class="settings">'+picker('mode',t('Mode'),'eye')+picker('clueRounds',t('Before each vote'),'rounds')+picker('pack',t('Word packs'),'pack')+picker('wordLang',t('Room language'),'globe')+'</div>';
+  const selector = '<div class="settings">'+picker('mode',t('Mode'),'eye')+picker('clueRounds',t('Before each vote'),'rounds')+picker('pack',t('Word packs'),'pack')+picker('wordLang',t('Room language'),'globe')+sceneryButton()+'</div>';
   const tabs='<div class="roomTabs"><button data-act="room" aria-pressed="'+!modeTab+'">'+icon('users')+t('Room')+'</button>'+
     '<button data-act="mode" aria-pressed="'+modeTab+'">'+icon('eye')+t('Game modes')+'</button></div>';
   const room='<div class="roomTitle"><h2>'+(host?t('Players'):t('You’re the host'))+'</h2><span class="badge">'+n+' / '+max+'</span></div>'+
@@ -308,7 +310,7 @@ function playing() {
   const out=player?.out;
   const reset = state.controls ? btn('lobby',phase==='end'?t('Back to lobby'):t('End game'),'plain'):'';
   const clues = phase==='clues';
-  const card='<button class="secret" data-act="peek">'+peekLabel()+'</button>';
+  const card='<button class="secret'+(phase==='confirm'?' firstLook':'')+'" data-act="peek">'+peekLabel()+'</button>';
   if (phase==='confirm') {
     if (host || state.confirmed) return crew+'<h2>'+t('Waiting for everyone to confirm')+'</h2><p>'+t('The first round starts automatically.')+'</p>'+reset;
     const buttons=state.bluff ? btn('accept',t('Confirm')) :
@@ -357,7 +359,7 @@ function playing() {
   }
   if (phase==='result') {
     if (tied.length) {
-      content+='<h2>'+t(allTied?'Everyone tied!':state.tieClues?'Tied again!':'It’s a tie!')+'</h2>'+tieMessage(state.tieClues);
+      content+='<h2>'+t(allTied?'Everyone tied!':state.tieClues?'Tied again!':'It’s a tie!')+'</h2>'+showdown(tied)+tieMessage(state.tieClues);
     } else {
       const result=state.eliminated.impostor?'Impostor caught! One is still in.':
         state.mode==='Double Impostor'?'They were innocent. Keep looking.':'They were innocent. The impostor is still in.';
@@ -403,6 +405,7 @@ function playing() {
     const voters=state.voters.map(who);
     const votes=voters.filter(p=>p.voted).length;
     if (!voters.includes(player) || player.voted) {
+      content+=ballotBox();
       content+=player?.voted?`<h3>${t('Vote locked in!')}</h3>`:'';
       content+='<div class="meter"><progress aria-label="'+t('Votes received')+'" value="'+votes+'" max="'+voters.length+'"></progress>'+
         '<span>'+t('Votes in · ')+votes+t(' of ')+voters.length+'</span></div>'+roster(voters,'ballots');
@@ -419,7 +422,10 @@ function render() {
   if (state.phase!=='lobby' || !state.controls) modeTab=false;
   header();
   const isLobby = state.phase==='lobby';
+  // A vote update can arrive mid-drop. Keep those slips in flight across renders.
+  const priorBox=state.phase==='vote' && box.querySelector('.ballotBox');
   document.body.className=(host?'host':'player')+(!isLobby?' playing':'')+(state.phase==='end'?' final':'')+(state.winner==='Impostor'?' spyWin':'');
+  paintScene(state);
   partyTools();
   if (state.controls && isLobby) box.innerHTML=lobby();
   else {
@@ -427,9 +433,10 @@ function render() {
     const guide=btn('help',icon('help')+t('How to play'),'learn');
     if (!host && !state.me) html=join()+(isLobby?guide:'');
     else if (isLobby) html=avatar(who(state.me))+`<h2>${t('You’re in!')}</h2><span class="badge">`+modeLabel(state.mode)+' · '+wordLanguage(language)+`</span><p>${t('Before each vote')} · ${roundCount(state.clueRounds)}</p><p>${t('Waiting for the host to start.')}</p>`+guide+roster(state.players,'lobby')+playerActions();
-    else html=playing();
+    else html=playing()+ghostGallery();
     box.innerHTML='<section class="card single">'+html+(isLobby && state.me ? scoreboard() : '')+'</section>';
   }
+  if (priorBox) box.querySelector('.ballotBox')?.replaceWith(priorBox);
   if (state.exhausted) box.querySelector('.card.room,.single')?.insertAdjacentHTML('afterbegin','<p role="status">'+t('No words left. Choose another pack or start a new game.')+'</p>');
   if (host && state.dev && !screenshot) box.insertAdjacentHTML('afterbegin',devPanel());
 }
@@ -473,13 +480,12 @@ async function refresh() {
       }
       if (state.phase==='confirm' && next.phase!=='confirm') $('#toast').hidden=true;
       const myTurn=next.speaker && next.me===next.speaker && (redealt || next.speaker!==state.speaker);
-      if (myTurn) ping([550,740,880]);
-      else if (next.phase!==state.phase || (host && state.players.length<next.players.length))
-        ping(next.phase==='end'?[392,494,587,784]:[520,660]);
+      feedback(state,next,myTurn);
       if (next.phase!==state.phase || myTurn || redealt) {window.scrollTo(0,0); $('#playArea').scrollTop=0;}
       if (state.me && !next.me) toast(t('You left the room.'));
     }
     if (!changed && !dialog.open && !host && !next.me && state && !state.me && state.phase===next.phase && state.full===next.full && previous) {
+      paintScene(next);
       state=next; previous=raw; return;
     }
     // A profile update must not reset a guess or close a privately revealed card.
@@ -487,7 +493,7 @@ async function refresh() {
     if (!changed && state?.players && next.players && state.revision===next.revision &&
         JSON.stringify(state,withoutAvatars)===JSON.stringify(next,withoutAvatars)) {
       state=next;
-      for (const el of document.querySelectorAll('[data-face]')) {
+      for (const el of document.querySelectorAll('#playArea [data-face],#reveal [data-face]')) {
         const p=who(el.dataset.face);
         if (p && el.dataset.picture!==pictureKey(p)) el.outerHTML=face(p);
       }
@@ -555,13 +561,12 @@ document.addEventListener('submit',e=>{
 document.addEventListener('change',e=>{
   if (e.target.id==='network') {urlIndex=Number(e.target.value); render();}
 });
+document.addEventListener('click',unlockAudio,{capture:true});
 document.addEventListener('click',async e=>{
   const button=e.target.closest('button');
   if (!button) return;
   const {act,id}=button.dataset;
   if (!act) return;
-  if (!audio && window.AudioContext) audio=new AudioContext();
-  if (audio?.state==='suspended') audio.resume();
   if (act==='language') {
     const next=button.dataset.lang;
     if (!state || writing) return;
@@ -600,6 +605,12 @@ document.addEventListener('click',async e=>{
   if (act==='rename') {
     modal(`<h2>${t('Edit name')}</h2><form id="renameForm"><label for="nickname">${t('Your name')}</label><input id="nickname" autocomplete="off" maxlength="18" required value="`+nameOf(state.me)+'">'+btn('save',t('Save name'))+'</form>');
     $('#nickname').select();
+    return;
+  }
+  if (act==='scenery') return chooseScenery();
+  if (act==='setScenery') {
+    dialog.close();
+    if (state.scenery!==button.dataset.scene) return send('scenery',{scenery:button.dataset.scene});
     return;
   }
   if (act==='deck') {
@@ -658,7 +669,9 @@ document.addEventListener('click',async e=>{
     clearTimeout(peekTimer);
     button.classList.add('revealed');
     button.classList.toggle('impostor',!!state.bluff);
-    button.innerHTML='<strong>'+(state.bluff?t('You’re the impostor!'):esc(localized(state.word,state.otherWord)))+'</strong>'+(state.teammate?'<span>'+t('Your teammate')+' · '+nameOf(state.teammate)+'</span>':'')+'<small>'+t('Tap to hide')+'</small>';
+    button.innerHTML=peekLabel()+privateCard();
+    button.querySelector('.cardBack').setAttribute('aria-hidden','true');
+    effect('flip');
     if (state.phase!=='confirm') peekTimer=setTimeout(hideWord,6000);
     return;
   }

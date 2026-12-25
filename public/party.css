@@ -231,9 +231,9 @@ body:has([data-party=react]) .revealStage small{bottom:calc(71px + env(safe-area
 #bursts,.confetti{position:fixed;inset:0;z-index:7;overflow:hidden;pointer-events:none}
 #bursts{z-index:10}
 .reaction{position:absolute;bottom:calc(72px + env(safe-area-inset-bottom));font-size:clamp(46px,6vw,78px);text-align:center;max-width:min(29vw,150px)}
-.reaction span{position:relative;display:inline-block;line-height:1.26;filter:drop-shadow(0 3px 0 #22183190) drop-shadow(0 0 4px #fff)}
-.reaction span:before,.reaction span:after{content:'';position:absolute;right:-.14em;top:0;width:.4em;height:.52em;background:var(--sun);clip-path:polygon(50% 0,64% 35%,100% 50%,64% 65%,50% 100%,36% 65%,0 50%,36% 35%)}
-.reaction span:after{left:-.18em;top:.7em;background:white;scale:.7}
+.reaction .symbol{position:relative;display:inline-block;line-height:1.26;filter:drop-shadow(0 3px 0 #22183190) drop-shadow(0 0 4px #fff)}
+.reaction .symbol:before,.reaction .symbol:after{content:'';position:absolute;right:-.14em;top:0;width:.4em;height:.52em;background:var(--sun);clip-path:polygon(50% 0,64% 35%,100% 50%,64% 65%,50% 100%,36% 65%,0 50%,36% 35%)}
+.reaction .symbol:after{left:-.18em;top:.7em;background:white;scale:.7}
 .reaction small{display:block;position:relative;background:var(--ink);color:white;font-size:clamp(13px,1.3vw,19px);border:2px solid white;border-radius:20px;box-shadow:0 3px #22183180;padding:3px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* A three-count, then a card and a separate verdict beat. */
@@ -303,13 +303,13 @@ button.revealStage:not(:disabled):active{transform:none}
  .voice i{animation-name:talk;animation-duration:1.16s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
  .gearPreview .avatar{animation:tryOn .75s ease-out}
  .gearPreview .gear-head,.starter .gear-head,.culprit .gear-head{animation:nudge 3.8s ease-in-out infinite;transform-origin:50% 90%}
- .secret.revealed{animation:unfold .64s ease-out}
+
  .spotlight{position:relative}
  .spotlight:after{content:'';position:absolute;inset:0;border-radius:14px;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#fff8 47%,#fff3 49%,transparent 54%);background-size:320% 100%;animation:shine 1.5s .28s both}
  .handoff .icon{animation:arrowNudge 2.7s ease-in-out infinite}
  .winnerCup{animation:bob 3s ease-in-out infinite}
- .winnerCup path:last-child,.reaction span:before,.reaction span:after{animation:glint 1.8s ease-in-out infinite}
- .reaction span:after{animation-delay:-.7s}
+ .winnerCup path:last-child,.reaction .symbol:before,.reaction .symbol:after{animation:glint 1.8s ease-in-out infinite}
+ .reaction .symbol:after{animation-delay:-.7s}
  #emojiTray:not([hidden]){animation:trayIn .43s ease-out;transform-origin:center bottom}
  dialog[open]{animation:trayIn .38s ease-out}
 }
@@ -317,7 +317,6 @@ button.revealStage:not(:disabled):active{transform:none}
 @keyframes nudge{0%,73%,100%{rotate:0deg}82%{rotate:4deg}90%{rotate:-3deg}}
 @keyframes talk{0%,100%{scale:1 .38}50%{scale:1 1}}
 @keyframes tryOn{0%{scale:.9;rotate:-7deg}50%{scale:1.06;rotate:4deg}100%{scale:1;rotate:0deg}}
-@keyframes unfold{from{transform:perspective(550px) rotateX(-62deg)}64%{transform:perspective(550px) rotateX(7deg)}to{transform:none}}
 @keyframes shine{from{background-position:100%}to{background-position:0}}
 @keyframes arrowNudge{0%,65%,100%{translate:0}80%{translate:5px}}
 @keyframes glint{0%,100%{opacity:.5}50%{opacity:1}}

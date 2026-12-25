@@ -1,6 +1,17 @@
 'use strict';
 // Card translations come from the server. Keep player names and guesses unchanged.
 const lithuanian = {
+  "Room theme": "Kambario tema",
+  "Pick a look for every screen in the room.": "Pasirink visų žaidėjų ekranų išvaizdą.",
+  "Christmas": "Kalėdos",
+  "Halloween": "Helovinas",
+  "Summer": "Vasara",
+  "Outer space": "Kosmosas",
+  "Spring": "Pavasaris",
+  "Your word": "Tavo žodis",
+  "Your role": "Tavo vaidmuo",
+  "Ghosts": "Vaiduokliai",
+  "Vibration": "Vibracija",
   "Who are the impostors?": "Kas yra apsimetėliai?",
   "Classic": "Klasika",
   "Double Impostor": "Du apsimetėliai",

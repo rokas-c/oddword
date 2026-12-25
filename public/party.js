@@ -77,7 +77,7 @@ function partyTools() {
     bar.hidden=!state.me && !showWake;
     const emojis=Object.entries(emojiNames).map(([emoji,label])=>
       '<button data-emoji="'+emoji+'" aria-label="'+t(label)+'">'+emoji+'</button>').join('');
-    bar.innerHTML=(showWake?'<button data-party="wake"></button>':'')+(state.me?
+    bar.innerHTML=(showWake?'<button data-party="wake"></button>':'')+(showWake && state.me?vibrationButton():'')+(state.me?
       '<button data-party="react" aria-expanded="false" aria-controls="emojiTray">'+icon('smile')+t('React')+'</button>'+
       '<div id="emojiTray" hidden>'+emojis+'</div>':'');
     wakeLabel();
@@ -111,6 +111,7 @@ document.addEventListener('click',async e=>{
     return;
   }
   closeTray();
+  if (button.dataset.party==='vibration') return toggleVibration(button);
   if (button.dataset.party==='wake') {
     awake=wakeFailed || !awake;
     localStorage.setItem('oddword.awake',awake?'on':'off');
@@ -141,16 +142,24 @@ function receiveReactions(next) {
     if (r.seq<=lastReaction || document.hidden) continue;
     lastReaction=r.seq;
     const p=next.players.find(p=>p.id===r.player);
-    if (p) showReaction(r.emoji,p.name);
+    if (!p) continue;
+    // The incoming poll may contain both the decisive vote and a reaction.
+    // Wait until this screen finishes its reveal before showing the new ghost.
+    const pending=p.id===next.eliminated?.id &&
+      (!$('#reveal').hidden || state?.eliminated?.id!==p.id);
+    showReaction(r.emoji,pending?{...p,out:false}:p);
   }
   delete next.reactions;
 }
 // Alternate edges first so a single reaction leaves the middle of a phone free.
 let reactionLane=0;
-function showReaction(emoji,name) {
+function showReaction(emoji,player) {
   const node=document.createElement('div'), layer=$('#bursts');
   node.className='reaction';
-  node.innerHTML='<span>'+esc(emoji)+'</span><small>'+esc(name)+'</small>';
+  node.innerHTML='<span class="symbol">'+esc(emoji)+'</span>'+face(player)+'<small>'+esc(player.name)+'</small>';
+  const mood=reactionMood(emoji);
+  node.dataset.mood=mood;
+  animateFaces(player.id,mood);
   const wide=innerWidth>820;
   const lanes=wide?[.1,.9,.24,.76,.38,.62]:[.18,.82,.5];
   const lane=reactionLane++%lanes.length;
@@ -170,7 +179,7 @@ function showReaction(emoji,name) {
   ]:[[0,2,1,1],[.8,2,1,1],[1,2,1,0]];
   const path=frames.map(([offset,height,size,opacity],i)=>({
     offset,opacity,left:pos*100+'%',
-    transform:'translate(calc(-50% + '+(motion?[0,5,8,17,-4,4,12][i]*drift:0)+'px),-'+height+'vh) scale('+size+')'
+    transform:'translate(calc(-50% + '+(motion?[0,5,8,17,-4,4,12][i]*drift:0)+'px),calc(-'+height+' * var(--rise,1vh))) scale('+size+')'
   }));
   node.animate(path,{duration:4200,delay:from,fill:'both'}).onfinish=()=>node.remove();
   if (motion) node.firstElementChild.animate(
@@ -192,17 +201,25 @@ function elimination(player,spy) {
   layer.hidden=false;
   layer.innerHTML='<button class="revealStage" aria-label="'+t('Skip reveal')+'">'+
     '<span class="rays"></span><span class="beams"></span>'+
-    '<span class="countdown" aria-hidden="true"><em>'+t('Votes are in!')+'</em><b>3</b><b>2</b><b>1</b></span>'+
+    '<span class="countdown" aria-hidden="true"><em>'+t('Votes are in!')+'</em><b>3</b><b>2</b><b>1</b>'+ballotBox()+'</span>'+
     '<span class="revealCard '+(spy?'caught':'innocent')+'">'+face(player)+
     '<strong>'+esc(player.name)+'</strong><span class="verdict">'+t(spy?'Impostor caught!':'Innocent')+'</span></span>'+
     '<small>'+t('Tap to skip')+'</small></button>';
   $('#playArea').inert=true;
   closeTray();
   const stage=layer.firstElementChild;
+  dropBallots(stage,1);
+  let sounded=false;
+  const verdict=()=>{
+    if (!sounded) verdictCue(player);
+    sounded=true;
+  };
+  stage.querySelector('.verdict').addEventListener('animationstart',verdict,{once:true});
   const finish=()=>{
     if (!stage.isConnected) return;
     endReveal();
-    if (state.phase==='end') celebrate();
+    verdict();
+    if (state.phase==='end') {effect('win'); celebrate();}
     else enter('.single>h2,.single>.badge');
   };
   stage.onclick=finish;
@@ -279,11 +296,26 @@ function transitions(before,next) {
   const sameRoom=before && before.roomId===next.roomId && before.players && next.players;
   const changed=!sameRoom || before.phase!==next.phase || before.turn!==next.turn;
   if (changed) endReveal();
-  if (!sameRoom || reducedMotion.matches || document.hidden) return;
-  if (changed && next.eliminated && next.eliminated.id!==before.eliminated?.id && !dialog.open) {
-    return elimination(who(next.eliminated.id),next.eliminated.impostor);
+  if (sameRoom && next.phase==='vote' && !changed) {
+    const added=next.players.filter(p=>p.voted && !before.players.some(old=>old.id===p.id && old.voted));
+    if (added.length) {
+      effect('ballot');
+      dropBallots(box,added.length);
+    }
   }
+  if (!sameRoom || document.hidden) return;
+  if (changed && next.eliminated && next.eliminated.id!==before.eliminated?.id) {
+    const player=who(next.eliminated.id);
+    if (!dialog.open && !reducedMotion.matches) return elimination(player,next.eliminated.impostor);
+    verdictCue(player);
+    if (next.phase==='end') effect('win');
+  }
+  if (reducedMotion.matches) return;
   if (next.phase==='end' && changed) celebrate();
+  if (changed && next.phase==='result' && next.tied?.length) {
+    document.querySelector('.showdown')?.classList.add('clash');
+    dropBallots(box,1);
+  }
   if (next.phase==='lobby' || next.phase==='vote') {
     for (const person of document.querySelectorAll('.roster .person')) {
       const id=person.querySelector('[data-face]')?.dataset.face;

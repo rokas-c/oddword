@@ -1,0 +1,205 @@
+/* Each room has a palette. Phase light sits behind the cards. */
+[data-scene=classic]{--light:#8d5afa;--middle:#7041e7;--edge:#572ac6;--spark:#ffda42}
+[data-scene=winter]{--light:#41b4c3;--middle:#17779e;--edge:#1a376d;--spark:#e6ffff}
+[data-scene=halloween]{--light:#b44785;--middle:#532470;--edge:#231446;--spark:#ffac52}
+[data-scene=summer]{--light:#ffc362;--middle:#ee735e;--edge:#ac386e;--spark:#ffed93}
+[data-scene=space]{--light:#7550da;--middle:#302576;--edge:#141539;--spark:#afebff}
+[data-scene=spring]{--light:#ff9dbc;--middle:#bd4a8f;--edge:#6c337e;--spark:#ffdced}
+body[data-scene],.sceneGrid button{background:radial-gradient(ellipse at 50% 35%,var(--light),var(--middle) 56%,var(--edge))}
+body[data-scene]:not([data-scene=classic]):before{opacity:.23}
+#scenery,#scenery>div{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#scenery{z-index:-1}
+.sky{transition:background-color 1.6s ease}
+.sky:after{content:'';position:absolute;inset:-10%;background:radial-gradient(ellipse at center,transparent 30%,#17103777);opacity:.28;transition:opacity 1.4s}
+[data-phase=confirm] .sky{background-color:#27116166}
+[data-phase=clues] .sky{background-color:#175caa33}
+[data-phase=vote] .sky{background-color:#9c1a616e}
+[data-phase=guess] .sky,[data-phase=result] .sky{background-color:#27104273}
+[data-phase=tie] .sky{background-color:#a9204b88}
+[data-phase=end] .sky{background-color:#04a9aa52}
+.spyWin .sky{background-color:#d4366859}
+:is([data-phase=vote],[data-phase=tie],[data-phase=guess]) .sky:after{opacity:1}
+[data-scene] .revealStage{background:radial-gradient(ellipse at center,var(--light),var(--middle) 47%,#20123c 96%)}
+#scenery .horizon{top:auto;height:clamp(115px,24vw,300px)}
+.horizon:before,.horizon:after{content:'';position:absolute;bottom:-77%;width:80%;height:100%;border-radius:50%;background:var(--spark);box-shadow:0 -16px #fff3;transform:rotate(5deg)}
+.horizon:before{left:-20%}
+.horizon:after{right:-20%;transform:rotate(-5deg)}
+[data-scene=classic] .horizon{display:none}
+[data-scene=space] .horizon:before,[data-scene=space] .horizon:after{display:none}
+[data-scene=summer] .horizon{--spark:#23c2ca}
+[data-scene=halloween] .horizon{--spark:#221831}
+.horizon .sceneBadge{position:absolute;width:clamp(72px,13vw,158px);bottom:17%;left:3%;rotate:-15deg;filter:drop-shadow(0 6px #24104240)}
+.horizon .sceneBadge+.sceneBadge{left:auto;right:3%;rotate:15deg;width:clamp(60px,10vw,125px);bottom:16%}
+.drift{display:flex;justify-content:space-around;align-items:start;color:var(--spark)}
+.drift i{font:normal clamp(13px,1.65vw,27px)/1 Arial;opacity:.67}
+.drift i:nth-child(odd){scale:.65}
+.drift i:nth-child(3n){scale:.4;opacity:.5}
+body:not([data-scene=classic]) .brand:before,body:not([data-scene=classic]) .brand:after{background:var(--spark)}
+.settings .sceneryPicker{grid-column:1/-1;background:#efe9ff;border-color:#cfbafa;min-height:44px}
+.sceneryPicker span{color:#554864;font-size:14px}
+.sceneryPicker .sceneBadge{height:26px;width:26px;margin-left:auto}
+.sceneryPicker .icon:last-child{margin-left:2px}
+.sceneMenu p{margin-bottom:16px}
+.sceneGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sceneGrid button{position:relative;min-height:clamp(86px,15svh,132px);border:var(--border);border-radius:18px;box-shadow:0 4px var(--ink);color:white;flex-direction:column;gap:4px;padding:8px 4px}
+.sceneGrid strong{font:clamp(17px,5vw,22px)/1.1 var(--display);text-shadow:0 2px var(--ink)}
+.sceneGrid .sceneBadge{width:clamp(40px,7svh,76px);filter:drop-shadow(0 3px #20123c88)}
+.sceneGrid .icon{position:absolute;top:6px;right:6px;background:var(--sun);color:var(--ink);border:2px solid;border-radius:50%;display:none}
+.sceneGrid button[aria-pressed=true] .icon{display:block}
+.sceneGrid button:hover{border-color:var(--purple)}
+@media(max-width:820px){
+ .horizon .sceneBadge,.horizon .sceneBadge+.sceneBadge{bottom:34%}
+ body:has(#gameTools:not([hidden])) .horizon .sceneBadge{width:50px;bottom:10%}
+ .sceneMenu{padding-inline:16px}
+ body:not([data-scene=classic]) .brand:after{display:none}
+ .brand .sceneBadge{position:absolute;right:-.76em;width:.64em;top:.12em;transform:rotate(12deg)}
+}
+@media(min-width:821px){.brand .sceneBadge{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ .drift i{animation:drift 18s linear infinite;animation-delay:-13s}
+ .drift i:nth-child(2n){animation-duration:23s;animation-delay:-6s}
+ .drift i:nth-child(3n){animation-duration:15s;animation-delay:-3s}
+ .drift i:nth-child(5n){animation-delay:-9s}
+ .drift i:nth-child(7n){animation-delay:-16s}
+ .drift i:nth-child(4n+1){animation-delay:-11s}
+ .horizon .sceneBadge,.brand .sceneBadge{animation:floatScene 6s ease-in-out infinite}
+ .horizon .sceneBadge+.sceneBadge{animation-delay:-2.8s}
+ .sceneGrid button:hover .sceneBadge{animation:tryOn .68s ease-out}
+}
+@media(prefers-reduced-motion:reduce){.drift{display:none}.sky,.sky:after{transition:none}}
+@keyframes floatScene{50%{translate:0 -6%;rotate:6deg}}
+@keyframes drift{from{transform:translate(0,-6vh)}50%{transform:translate(12px,50vh) rotate(110deg)}to{transform:translate(-9px,108vh) rotate(220deg)}}
+
+/* Use two opaque faces. The front is removed immediately when the card closes. */
+.single button.secret{display:grid;grid-template-columns:minmax(0,1fr);gap:0;perspective:850px;background:none;border:0;min-height:0;isolation:isolate}
+.cardBack,.cardFront{grid-area:1/1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:94px;padding:12px;border:2px dashed #8057d4;border-radius:16px;background:#e7dcff;color:#5624ab;backface-visibility:hidden}
+.cardBack .icon{flex:none}
+.firstLook .cardBack,.firstLook .cardFront{min-height:clamp(133px,24vh,198px);border:var(--border);border-radius:23px;box-shadow:0 6px var(--ink)}
+.firstLook .cardBack{color:white;flex-direction:column;position:relative;background:radial-gradient(#fff2 1.4px,transparent 1.5px) 0 0/10px 10px,linear-gradient(125deg,#9b75f9,#5927c0 65%);box-shadow:0 6px var(--ink),inset 0 0 0 6px #5423a5,inset 0 0 0 8px #fff6}
+.firstLook .cardBack .icon{color:var(--sun);width:3.3em;height:3.3em;filter:drop-shadow(0 3px var(--ink))}
+.firstLook .cardBack:before,.firstLook .cardBack:after{content:'✦';position:absolute;top:14px;left:18px;color:var(--sun);font:32px/1 var(--display)}
+.firstLook .cardBack:after{top:auto;left:auto;bottom:14px;right:18px}
+.cardFront{position:relative;overflow:hidden;flex-direction:column;gap:4px;color:var(--ink);border:var(--border);background:repeating-conic-gradient(#ffffff25 0deg 9deg,transparent 9deg 18deg),#7de3aa}
+.impostor .cardFront{background-color:#ff829f}
+.cardFront strong{line-height:1.04;overflow-wrap:anywhere}
+.cardFront b{font-size:12px;letter-spacing:1.45px;text-transform:uppercase}
+.cardFront small{font-size:13px}
+.revealed .cardBack{transform:rotateY(180deg)}
+@media(prefers-reduced-motion:no-preference){
+ .firstLook:not(.revealed) .cardBack .icon{animation:floatScene 3.8s ease-in-out infinite}
+ .revealed .cardBack{transform:none;animation:turnOver 1.18s cubic-bezier(.38,.12,.19,1) both}
+ .revealed .cardFront{animation:turnOver 1.18s cubic-bezier(.38,.12,.19,1) both;transform:rotateY(-180deg)}
+ .secret.revealed:not(.firstLook)>span{animation-duration:.78s}
+ .cardFront strong{animation:wordIn .68s .38s backwards}
+ .cardFront:after{pointer-events:none;content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#fff7 48%,transparent 55%);background-size:320% 100%;animation:shine 1.3s .46s both}
+}
+@keyframes turnOver{0%{rotate:y 0deg;scale:1}28%{scale:1.04}75%{rotate:y 185deg;scale:.99}100%{rotate:y 180deg;scale:1}}
+@keyframes wordIn{from{opacity:0;scale:.76}68%{opacity:1;scale:1.06}to{scale:1}}
+
+/* Vote box with a clipped slot and falling checked slips. */
+.ballotBox{position:relative;display:block;margin:4px auto 16px;width:78px;height:93px;transform-origin:50% 100%;color:var(--ink);pointer-events:none}
+.ballotBox .slot,.ballotBox .bin{position:absolute;background:var(--sun);border:3px solid;border-radius:7px;bottom:0;left:4px;right:4px;height:44px;box-shadow:0 3px var(--ink);display:grid;place-items:center}
+.ballotBox .slot{left:-1px;right:-1px;height:17px;bottom:38px;transform:perspective(45px) rotateX(23deg);background:#ffed9a}
+.ballotBox .slot:before{content:'';width:51px;height:6px;border-radius:5px;background:var(--ink)}
+.slips{position:absolute;inset:-10px 0 46px;overflow:hidden}
+.slips i{position:absolute;top:100%;left:calc(50% - 17px);width:34px;height:31px;border:3px solid;background:white;border-radius:4px}
+.slips i:after{content:'';display:block;width:14px;height:7px;border:solid #6730be;border-width:0 0 4px 4px;transform:translate(5px,4px) rotate(-45deg)}
+.ballotBox .icon{width:26px;height:26px;padding:2px;background:#83e5c4;border-radius:50%;border:2px solid;stroke-width:3}
+.ballotBox .bin{background:linear-gradient(#ffbd43 14%,var(--sun) 14%)}
+.countdown .ballotBox{position:absolute;translate:0 min(22vmin,172px);animation:hold 2.8s both}
+@media(max-height:600px){
+ .countdown .ballotBox{translate:0 19vmin;scale:.68;transform-origin:center}
+}
+@media(max-height:420px){.countdown .ballotBox{translate:0 23vh}}
+@media(prefers-reduced-motion:reduce){.ballotBox{height:60px}}
+
+/* A tie can involve the entire room. Keep every portrait and nickname visible. */
+.showdown{position:relative;margin:17px auto;border:var(--border);border-radius:20px;box-shadow:0 5px var(--ink);isolation:isolate;background:radial-gradient(#ffffff42 1px,transparent 1.5px) 0 0/7px 7px,linear-gradient(106deg,#8658ed 0 49%,var(--ink) 49% 51%,#e64873 51%);overflow:hidden}
+.showdown .ballotBox{position:absolute;bottom:5%;left:50%;scale:.49;translate:-50%;margin:0}
+.contenders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(45px,13vw,96px);padding:clamp(32px,6vh,52px) 7px 16px}
+.duelist{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-width:0;color:white}
+.duelist .avatar{width:min(17vw,86px);border-width:3px;box-shadow:0 4px var(--ink)}
+.duelist .avatar:has(.gear-neck){margin-bottom:13px}
+.duelist strong{max-width:100%;overflow-wrap:anywhere;font:clamp(17px,5vw,25px)/1.07 var(--display);text-shadow:0 2px var(--ink)}
+.versus{position:absolute;top:39%;left:50%;translate:-50% -50%;rotate:-11deg;z-index:1;font:clamp(37px,11vw,64px)/1 var(--display);color:var(--sun);-webkit-text-stroke:.13em var(--ink);paint-order:stroke fill;text-shadow:0 4px var(--ink)}
+.groupTie{background:radial-gradient(#fff3 1px,transparent 1.5px) 0 0/7px 7px,linear-gradient(120deg,#7441cc,#c33772)}
+.groupTie .versus{top:29px;font-size:33px}
+.groupTie .ballotBox{bottom:auto;top:-52px;left:calc(50% + 45px)}
+.groupTie .contenders{display:flex;gap:24px 6px;flex-wrap:wrap;justify-content:center;padding:68px 7px 12px}
+.groupTie .duelist{width:clamp(54px,30%,92px);gap:6px}
+.groupTie .duelist .avatar{width:clamp(35px,10vw,48px)}
+.groupTie .duelist strong{font:800 14px/1.1 Nunito,Arial}
+@media(prefers-reduced-motion:no-preference){
+ .clash .duelist{animation:clashIn 1.1s cubic-bezier(.2,.8,.25,1) backwards;--from:-115%}
+ .clash .duelist:nth-child(even){--from:115%}
+ .clash .versus{animation:stamp .75s .64s backwards}
+ .clash .duelist .avatar{animation:bob 3s 1.15s ease-in-out infinite}
+}
+@keyframes clashIn{0%{opacity:0;translate:var(--from) 0}65%{opacity:1;translate:0 -4px;scale:1.12}100%{translate:0;scale:1}}
+
+/* A translucent tail and halo keep each player's face and gear recognizable. */
+.avatar.spirit{opacity:.79;filter:drop-shadow(0 0 5px #93f6ff);box-shadow:inset 0 0 0 50px #dafaff70}
+.avatar.spirit:before,.avatar.spirit:after{content:'';position:absolute;pointer-events:none}
+.avatar.spirit:before{width:63%;height:13%;top:-21%;left:18%;border-radius:50%;border:clamp(2px,.065em,4px) solid #ffdc41;box-shadow:0 0 0 1.5px var(--ink),0 0 8px #fff3ad;rotate:-9deg;z-index:2}
+.avatar.spirit:has(.gear-head):before{top:-52%}
+.avatar.spirit:has(.halo):before{display:none}
+.avatar.spirit:after{top:73%;left:3%;width:94%;height:50%;background:#c9f8ff;clip-path:polygon(0 0,100% 0,98% 89%,77% 55%,56% 100%,32% 58%,12% 90%);mask-image:linear-gradient(transparent,#000 46%)}
+.ghosts{margin:20px auto 0;border-top:2px dashed #d1c5e1;padding-top:12px;color:#573a87}
+.ghosts>small{font-size:15px}
+.ghosts>div{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+.ghosts>div>span{display:grid;justify-items:center;gap:13px;font-size:13px;max-width:78px;margin-top:24px;min-width:0}
+.ghosts>div>span>span:last-child{overflow-wrap:anywhere;min-width:0}
+.ghosts .avatar{width:43px}
+.ghosts .avatar:has(.gear-neck){margin-bottom:7px}
+.person.out{background:#e2eeff;padding-top:14px;padding-bottom:14px}
+.person.out:has(.gear-head){padding-top:23px}
+.culprit:has(.spirit .gear-head){margin-top:42px}
+.culprit:has(.spirit) .avatar{margin-bottom:18px}
+.revealCard:has(.spirit .gear-head){padding-top:clamp(56px,11vh,99px)}
+.revealCard .avatar.spirit{margin-bottom:22px}
+.revealCard .avatar.spirit:has(.gear-neck){margin-bottom:32px}
+.reaction{min-width:min(23vw,106px)}
+.reaction .avatar{display:flex;width:clamp(38px,5vw,62px);margin:-.2em auto 4px;box-shadow:0 3px #24104255}
+.reaction .avatar:has(.gear-head){margin-top:12px}
+.reaction .avatar:has(.gear-neck),.reaction .spirit{margin-bottom:13px}
+.reaction .symbol{z-index:2;font-size:.86em}
+.reaction small{z-index:2}
+@media(max-height:520px){
+ .revealCard:has(.spirit .gear-head){padding-top:38px}
+ .revealCard .avatar.spirit{margin-bottom:12px}
+ .reaction .avatar{width:32px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .avatar.spirit{animation:haunt 3.6s ease-in-out infinite}
+ .ghosts>div>span:nth-child(even) .avatar{animation-delay:-1.6s}
+ .revealCard .avatar.spirit{animation:ascend 1.5s 4.25s both}
+ .revealCard .avatar.spirit:before,.revealCard .avatar.spirit:after{animation:appear .94s 4.4s both}
+ [data-mood=laugh]>.avatar,.avatar[data-mood=laugh]{animation:moodLaugh .54s ease-in-out 4}
+ [data-mood=laugh] .avatar i,.avatar[data-mood=laugh] i{animation:none;scale:1 .38}
+ [data-mood=shock]>.avatar,.avatar[data-mood=shock]{animation:moodShock .78s ease-in-out 3}
+ [data-mood=shock] .avatar i:after,.avatar[data-mood=shock] i:after{scale:.55}
+ [data-mood=suspect]>.avatar,.avatar[data-mood=suspect]{animation:moodSuspect 2.4s ease-in-out}
+ [data-mood=suspect] .avatar i,.avatar[data-mood=suspect] i{animation:none;scale:1 .64}
+ [data-mood=cheer]>.avatar,.avatar[data-mood=cheer]{animation:moodCheer 1.13s ease-in-out 2}
+}
+@keyframes haunt{0%,100%{translate:0 0;rotate:-4deg}50%{translate:0 -5px;rotate:4deg}}
+@keyframes ascend{0%{translate:0 0;filter:none;opacity:1}28%{translate:0 6%;scale:1.04 .9}72%{translate:0 -14%;scale:.98 1.06}100%{translate:0 -6%;opacity:.78}}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+/* Park reactions above the verdict on portrait phones. */
+@media(max-width:820px) and (orientation:portrait){
+ body:has(#reveal:not([hidden])) .reaction{--rise:.12vh;bottom:auto;top:calc(6vh + env(safe-area-inset-top));display:grid;grid-template-columns:repeat(2,1fr);align-items:end;max-width:28vw}
+ body:has(#reveal:not([hidden])) .reaction .symbol{font-size:27px}
+ body:has(#reveal:not([hidden])) .reaction .avatar{width:28px;margin:0 0 4px}
+ body:has(#reveal:not([hidden])) .reaction small{grid-column:1/-1;font-size:12px;padding:2px 6px}
+}
+@keyframes moodLaugh{25%{translate:0 -4px;rotate:-9deg}55%{scale:1.07 .91}75%{translate:0 -5px;rotate:8deg}}
+@keyframes moodShock{15%{scale:1.15;translate:0 -6px}28%,58%{rotate:-9deg}42%,72%{rotate:9deg}}
+@keyframes moodSuspect{20%,36%{rotate:-17deg;translate:-2px}55%,81%{rotate:15deg;translate:2px}}
+@keyframes moodCheer{20%{scale:1.12 .85}45%{translate:0 -10px;rotate:-14deg}70%{rotate:10deg}86%{scale:1.05 .95}}
+#gameTools button[data-party=vibration]{width:44px;padding:0;flex:none}
+#gameTools button[data-party=vibration][aria-pressed=false] .icon{opacity:.68}
+body:has(#reveal:not([hidden])) [data-party=vibration]{display:none}
+@media(max-width:440px){
+ #gameTools:has([data-party=vibration])>button{padding-inline:7px;font-size:13px}
+ #gameTools:has([data-party=vibration]) [data-party=wake]{white-space:normal;line-height:1.05;max-width:46%}
+}

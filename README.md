@@ -37,6 +37,7 @@ Press **Ctrl+C** in the terminal to close the room. To use a different port, set
 | Lobby control | What it changes |
 | --- | --- |
 | Game modes | Choose Classic, Double Impostor, Undercover or Chaos. |
+| Room theme | Set Classic, Christmas, Halloween, Summer, Outer space or Spring on every screen. |
 | Impostor selection | Balanced favors players who have had fewer turns as impostor. Random gives everyone the same odds. |
 | Before each vote | Select 1–10 clue rounds. The default is 3. |
 | Word packs | Select one or more categories, then tap **Use selected packs**. Mixed bag includes all ten categories. |
@@ -65,9 +66,18 @@ Tap your card to peek. When the screen shows your name, give a clue and tap **Do
 
 If the vote ties, only the remaining players outside the tie vote again, choosing among the tied players. If the revote ties, only the players still tied give one extra clue each. Everyone else still in the game can vote, including anyone who just dropped out of the tie. Repeat until one player gets the most votes. If everyone ties, each player gives one more clue before a fresh normal vote.
 
+## Animation and feedback
+
+- The background changes as the room moves from clues to voting and results. The host can choose **Room theme** in the lobby.
+- Tap your card to flip it over privately. Tap again to hide it. Switching away from the game also hides it.
+- Anonymous slips fall into the ballot box. A tie puts all the tied players on the showdown screen. Eliminated players appear as floating ghosts and can keep reacting while they watch.
+- Tap the speaker to mute sound effects on your device. Some browsers require a tap before sounds can play.
+- Devices with browser vibration support request a short buzz for your turn and a longer pattern when you are eliminated. Use the vibration button next to the wake control to toggle it. Device settings can block vibration.
+- Turn on reduced motion in your device settings to skip the animated flips, ballot drops, showdowns and floating effects.
+
 ## At the table
 
-- Tap **React** to send a short emoji reaction to every player’s phone and the shared screen. Reactions show your nickname and disappear after a few seconds.
+- Tap **React** to send a short emoji reaction to every player’s phone and the shared screen. Your avatar responds to the emoji, and the reaction disappears after a few seconds.
 - Use the pencil by your name to change your avatar. Wear up to four of the 48 accessories at once. Choose one from each tab (**Hats**, **Eyes**, **Face** and **Neck**). Tap the selected item again to remove it. **Mix outfit** picks a surprise combination and **Clear outfit** removes all accessories. Both keep your face or photo. Tap **Save avatar** to share your look with the room.
 - You can still react during the elimination countdown. Tap the reveal to skip it on your own screen. The device's reduced motion setting turns off the countdown, animated eyes and victory confetti.
 - During play, the game requests a screen wake lock. Tap the sun button to turn it off. On a local Wi-Fi address where the browser lacks this feature, a silent inline video tries to keep the screen awake. Some devices still dim or lock. Both methods stop when you leave the tab or the game ends.
