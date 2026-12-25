@@ -203,3 +203,17 @@ body:has(#reveal:not([hidden])) [data-party=vibration]{display:none}
  #gameTools:has([data-party=vibration])>button{padding-inline:7px;font-size:13px}
  #gameTools:has([data-party=vibration]) [data-party=wake]{white-space:normal;line-height:1.05;max-width:46%}
 }
+
+/* Device transfer is a separate, host-approved action. */
+.restoreDialog form{display:grid;gap:8px;margin:0}
+.restoreDialog select,.restoreDialog input{display:block;width:100%;margin:0 0 6px;padding:12px;background:white;border:var(--border);border-radius:14px}
+.restoreDialog [role=alert]{color:#a11646;margin:0}
+.restoreDialog .primary{margin:0}
+.returnCode{display:block;background:var(--sun);border:var(--border);box-shadow:var(--shadow);border-radius:16px;letter-spacing:.12em;font:clamp(34px,10vw,54px) var(--display);padding:10px 0}
+.restorePlayer{font-size:15px;min-height:42px}
+.responses .redeal{margin-top:16px}
+.wordPhoto{width:clamp(110px,22svh,200px);height:clamp(90px,18svh,150px);border:var(--border);border-radius:16px;background:var(--paper);object-fit:contain;box-shadow:0 3px var(--ink);margin:2px auto 10px;pointer-events:none}
+.secret:not(.firstLook) .wordPhoto{width:min(36vw,135px);height:min(14svh,96px)}
+.pictureCredits{padding:0;text-align:left;font:14px/1.45 Nunito,sans-serif;overflow-wrap:anywhere;list-style:none}
+.pictureCredits li{padding:8px 0;border-bottom:1px solid #d5cdec}
+.pictureCredits strong{font-size:16px;color:#522599}

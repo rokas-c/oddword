@@ -5,7 +5,8 @@ function privateCard() {
   const title=state.bluff?t('Your role'):t('Your word');
   const word=state.bluff?t('You’re the impostor!'):esc(localized(state.word,state.otherWord));
   const partner=state.teammate?'<span>'+t('Your teammate')+' · '+nameOf(state.teammate)+'</span>':'';
-  return '<span class="cardFront"><b>'+title+'</b><strong>'+word+'</strong>'+partner+
+  const picture=state.word?'<img class="wordPhoto" src="/card" alt="" draggable="false">':'';
+  return '<span class="cardFront">'+picture+'<b>'+title+'</b><strong>'+word+'</strong>'+partner+
     '<small>'+t('Tap to hide')+'</small></span>';
 }
 

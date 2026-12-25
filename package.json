@@ -1,6 +1,7 @@
 {
   "name": "oddword",
-  "version": "1.3.2",
+  "version": "1.4.0",
+  "main": "windows/main.cjs",
   "description": "A local multiplayer word game in English and Lithuanian",
   "private": true,
   "engines": { "node": ">=20" },

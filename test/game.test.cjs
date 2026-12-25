@@ -390,17 +390,17 @@ test('Confirmations stay private, cannot be forged, and reset on rejection',()=>
   const revision=game.revision;
   const word=game.words[0];
   assert.throws(()=>host('accept'));
-  assert.throws(()=>play(spy,'reject'));
+  assert.throws(()=>play(game.players[1],'reject'));
   assert.throws(()=>play({token:'stranger'},'accept'));
   assert.throws(()=>host('skipSpeaker'));
   assert.throws(()=>host('redeal'));
   play(a,'accept');
-  assert.throws(()=>play(a,'reject'));
+  assert.throws(()=>play(game.players[2],'reject'));
   assert.throws(()=>play(a,'accept'));
   assert.equal(game.view(a.token,false).confirmed,true);
   assert.deepEqual(game.view(null,true),before);
   assert.deepEqual(game.view(c.token,false),observer);
-  play(b,'reject');
+  host('reject');
   assert.notEqual(game.words[0],word);
   assert.equal(game.impostor,spy.id);
   assert.equal(game.view(a.token,false).confirmed,false);
@@ -433,7 +433,7 @@ for (const language of ['en','lt']) test('Characters and Movies have distinct ca
       const key=word.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
       assert.ok(key && !all.has(key), 'Duplicate card: '+word);
       all.add(key);
-      play(regular,'reject');
+      host('reject');
     }
     assert.equal(remaining.size,0);
     assert.equal(game.phase,'lobby');
@@ -617,7 +617,8 @@ test('A phone host who is the impostor never gets a category or secret during pl
     for(const key of ['word','otherWord','words','otherWords','theme','otherTheme','pack','packs']) assert.ok(!(key in card));
   };
   checkCard();
-  assert.throws(()=>play(a,'reject'));
+  play(a,'reject');
+  checkCard();
   confirmAll(game);
   checkCard();
   for(let i=0;i<9;i++) play(a,'skipSpeaker');
@@ -748,7 +749,7 @@ test('Double Impostor requires five players and protects both identities through
       assert.equal(!!card.bluff,team.includes(p.id));
       assert.equal(card.word,team.includes(p.id)?undefined:game.words[0]);
       assert.equal(card.impostors,undefined);
-      if (card.bluff) assert.throws(()=>play(p,'reject'));
+      if (!card.controls) assert.throws(()=>play(p,'reject'));
     }
     confirmAll(game);
     host('redeal');
@@ -803,7 +804,7 @@ test('Undercover gives identical card controls and only one word per player in b
     host('start');
     const spy=game.players.find(p=>p.id===game.impostor);
     const first=game.words.slice();
-    play(spy,'reject');
+    host('reject');
     assert.equal(game.impostor,spy.id);
     assert.ok(game.words.every(word=>!first.includes(word)));
     assert.equal(new Set(game.words).size,2);
@@ -1012,4 +1013,81 @@ test('Seven players get one clue each after every innocent elimination, then res
   assert.equal(game.phase,'end');
   host('start');
   assert.equal(game.view(null,true).clueRounds,3);
+});
+
+test('Only host controls can replace unconfirmed cards, even after the host accepts',()=>{
+  const {game,play,host}=room(4);
+  const [first,other]=game.players;
+  host('start');
+  const role=game.impostor, order=game.order.slice(), word=game.words[0];
+  assert.throws(()=>play(other,'reject'));
+  assert.throws(()=>play(other,'redeal'));
+  assert.equal(game.words[0],word);
+  play(first,'accept');
+  play(first,'reject');
+  assert.notEqual(game.words[0],word);
+  assert.deepEqual(game.order,order);
+  assert.equal(game.impostor,role);
+  assert.equal(game.confirmed.size,0);
+  assert.throws(()=>play(other,'reject'));
+  host('reject');
+  confirmAll(game);
+  assert.throws(()=>host('reject'));
+});
+
+test('Device handoff needs host approval, is single-use, and preserves roles and votes',()=>{
+  const {game,host,play}=room(4);
+  const [first,second,third]=game.players;
+  const newPhone={token:'new-phone'};
+  const old=second.token;
+  host('start');
+  const card=game.view(old,false);
+  const {code}=game.act(newPhone.token,false,{action:'returnCode'});
+  assert.match(code,/^[0-9]{6}$/);
+  assert.equal(game.view(newPhone.token,false).players,undefined);
+  assert.throws(()=>play(third,'restoreSeat',{id:second.id,code}));
+  assert.throws(()=>play(first,'restoreSeat',{id:second.id,code:'000000'}));
+  play(first,'restoreSeat',{id:second.id,code});
+  assert.deepEqual(game.view(newPhone.token,false),card);
+  assert.equal(game.view(old,false).me,undefined);
+  assert.throws(()=>host('restoreSeat',{id:third.id,code}));
+  confirmAll(game);
+  while(game.phase==='clues')host('skipSpeaker');
+  play(second,'vote',{id:first.id});
+  const next=game.returnCode('another');
+  host('restoreSeat',{id:second.id,code:next});
+  assert.equal(game.view('another',false).players.find(p=>p.id===second.id).voted,true);
+  assert.throws(()=>play(second,'vote',{id:third.id}));
+  assert.equal(game.players.length,4);
+});
+
+test('Expired return codes and codes from a joined device cannot claim seats',()=>{
+  const {game,host,play}=room(3);
+  const id=game.players[0].id;
+  const code=game.returnCode('new');
+  game.returnTickets.get(code).until=0;
+  assert.throws(()=>host('restoreSeat',{id,code}));
+  const fresh=game.returnCode('new');
+  play({token:'new'},'join',{name:'Seat four'});
+  assert.throws(()=>host('restoreSeat',{id,code:fresh}));
+  assert.throws(()=>game.returnCode('new'));
+});
+
+test('All English and Lithuanian cards resolve to an offline image with a source',()=>{
+  const cards=require('../lib/pictures/cards.json');
+  const credits=new Map(require('../lib/pictures/credits.json').map(c=>[c.file,c]));
+  const translations=Object.entries(require('../lib/translations.json'));
+  for (const group of Object.values(groupedPacks).flat()) {
+    for(const [a,b,c,d] of group.pairs) translations.push([a,b],[c,d]);
+  }
+  const en=new Map(translations.map(([a,b])=>[b,a]));
+  const names=new Set([...Object.values(require('../lib/words.en.json')).flat(2),
+    ...Object.values(require('../lib/words.json')).flat(2).map(w=>en.get(w)),
+    ...translations.map(([w])=>w)]);
+  for(const name of names) {
+    const file=cards[name];
+    assert.ok(credits.has(file),name);
+    assert.ok(credits.get(file).license && credits.get(file).source);
+    assert.ok(readFileSync(__dirname+'/../lib/pictures/'+file).length>100);
+  }
 });

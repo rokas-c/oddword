@@ -1,2 +1,2 @@
-*.command text eol=lf
-*.cmd text eol=crlf
+*.sh text eol=lf
+mac/Node-LICENSE.txt -whitespace

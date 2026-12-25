@@ -7,6 +7,16 @@ const qr = require('./lib/qrcode.cjs');
 const Game = require('./lib/game.cjs');
 
 const game = new Game();
+const embedded = require.main !== module;
+const desktop = embedded || process.argv.includes('--desktop');
+if (desktop) {
+  game.wordLang='lt';
+  // If the app disappears, the inherited control pipe closes with it.
+  if (!embedded) process.stdin.on('end',()=>process.exit(0));
+  if (!embedded) process.stdin.resume();
+}
+const cards = require('./lib/pictures/cards.json');
+const credits = require('./lib/pictures/credits.json');
 // Keep a single timer per room, regardless of how many host tabs are open.
 let botTimer, scheduledRevision;
 function scheduleBot() {
@@ -23,7 +33,7 @@ function scheduleBot() {
     scheduleBot();
   }, delay);
 }
-const port = Number(process.env.ODDWORD_PORT || 3210);
+const port = embedded ? 3220 : Number(process.env.ODDWORD_PORT || 3220);
 const hostUrl = 'http://127.0.0.1:' + port + '/host';
 const addresses = Object.entries(os.networkInterfaces())
   .flatMap(([name, list]) => list.filter(x=>x.family==='IPv4' && !x.internal)
@@ -61,6 +71,8 @@ const server = http.createServer(async (req, res) => {
   if (host && !local) return json({error:'Open this page on the computer running Oddword.'},403);
   const token = (req.headers.cookie || '').match(/(?:^|; *)oddword=([0-9a-f-]{36})(?:;|$)/)?.[1];
   if (req.method === 'GET') {
+    if (!host && !token && url==='/state')
+      res.setHeader('Set-Cookie','oddword='+randomUUID()+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400');
     if (url === '/host' || url === '/' || url === '/play') {
       if (!token && !host) res.setHeader('Set-Cookie','oddword='+randomUUID()+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400');
       return send(200,...assets.get('/index.html'));
@@ -76,6 +88,20 @@ const server = http.createServer(async (req, res) => {
       return send(206,type,video.subarray(start,end+1));
     }
     if (assets.has(url) && url!=='/index.html') return send(200,...assets.get(url));
+    if (url==='/card') {
+      // No word, filename or search query in the URL. Resolve the picture
+      // against the same per-seat view used to reveal a private word.
+      const state=game.view(token,false);
+      const word=state.wordLang==='en'?state.word:state.otherWord;
+      const file=word && cards[word];
+      if (!file || !state.me || !state.word) return json({error:'Not found'},404);
+      const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp'}[file.split('.').pop()];
+      return fs.readFile(path.join(__dirname,'lib/pictures',file),(error,buffer)=>{
+        if (error) return json({error:'Not found'},404);
+        send(200,mime,buffer);
+      });
+    }
+    if (url==='/credits') return json(credits);
     if (url.startsWith('/avatar/')) {
       const player=game.players.find(p=>p.photoId && p.photoId===url.slice(8));
       if (!player || (!local && !game.players.some(p=>p.token===token))) return json({error:'Not found'},404);
@@ -107,9 +133,9 @@ const server = http.createServer(async (req, res) => {
       const request = JSON.parse(data);
       if (!request || typeof request.action !== 'string') return json({error:'Invalid request.'},400);
       if (data.length>2048 && !['avatar','join'].includes(request.action)) return json({error:'Request too large.'},413);
-      game.act(token,host,request);
+      const result=game.act(token,host,request);
       scheduleBot();
-      return json({ok:true});
+      return json({ok:true,...result});
     } catch (e) {
       return json({error:e.constructor === Error ? e.message : 'Invalid input.'},400);
     }
@@ -117,23 +143,35 @@ const server = http.createServer(async (req, res) => {
   return json({error:'Page not found.'},404);
 });
 
-server.on('error', err => {
-  console.error(err.code==='EADDRINUSE' ? 'Port '+port+' is in use. If Oddword is running, open '+hostUrl : err.message);
-  process.exitCode = 1;
-});
-server.listen(port,'0.0.0.0',()=>{
-  console.log('\n  ODDWORD   /   Keep this window open while playing.\n');
-  console.log('  Host screen       '+hostUrl);
-  console.log('  Join on Wi-Fi     '+urls.join('  or  '));
-  console.log('\n  Press Ctrl+C to stop the server.\n');
-  if (!process.argv.includes('--open')) return;
-  const opener = {
-    win32: ['rundll32.exe', 'url.dll,FileProtocolHandler'],
-    darwin: ['/usr/bin/open']
-  }[process.platform];
-  if (!opener) return;
-  const [command, ...args] = opener;
-  const manual = () => console.log('Open the host screen in your browser at '+hostUrl);
-  require('node:child_process').spawn(command,[...args,hostUrl],{windowsHide:true,stdio:'ignore'})
-    .once('error',manual).once('exit',code=>{ if (code !== 0) manual(); });
-});
+if (embedded) {
+  // Electron owns the room lifetime. Wait until our listener is ready.
+  module.exports = new Promise((resolve,reject)=>{
+    server.once('error',reject);
+    server.listen(port,'0.0.0.0',()=>resolve({server,hostUrl,joinUrl:urls[0]}));
+  });
+} else startStandalone();
+
+function startStandalone() {
+  server.on('error', err => {
+    if(desktop) process.exit(err.code==='EADDRINUSE'?98:1);
+    console.error(err.code==='EADDRINUSE' ? 'Port '+port+' is in use. If Oddword is running, open '+hostUrl : err.message);
+    process.exitCode = 1;
+  });
+  server.listen(port,'0.0.0.0',()=>{
+    if(desktop) return console.log(urls[0]);
+    console.log('\n  ODDWORD   /   Keep this window open while playing.\n');
+    console.log('  Host screen       '+hostUrl);
+    console.log('  Join on Wi-Fi     '+urls.join('  or  '));
+    console.log('\n  Press Ctrl+C to stop the server.\n');
+    if (!process.argv.includes('--open')) return;
+    const opener = {
+      win32: ['rundll32.exe', 'url.dll,FileProtocolHandler'],
+      darwin: ['/usr/bin/open']
+    }[process.platform];
+    if (!opener) return;
+    const [command, ...args] = opener;
+    const manual = () => console.log('Open the host screen in your browser at '+hostUrl);
+    require('node:child_process').spawn(command,[...args,hostUrl],{windowsHide:true,stdio:'ignore'})
+      .once('error',manual).once('exit',code=>{ if (code !== 0) manual(); });
+  });
+}

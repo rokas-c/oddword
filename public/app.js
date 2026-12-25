@@ -132,7 +132,7 @@ function help() {
   const clues=language==='lt' ? (rounds===1?'1 užuominą':rounds===10?'10 užuominų':rounds+' užuominas')
     : rounds+(rounds===1?' clue':' clues');
   const steps=[
-    [t('Look at your card'), t('Check your card privately. Confirm it or request a new word anonymously. Everyone must confirm before you speak.')],
+    [t('Look at your card'), t('Check your card privately. Only the host can change the word. Everyone must confirm before you speak.')],
     [t(mode==='Chaos'?'Follow the round rule':'Say one word'), t(mode==='Chaos'?'Check the new rule before each round. Keep your word secret.':'When your name appears, give one clue out loud. Never say the secret word. Then tap Done speaking.')],
     [t('Vote on your phone'), t('Before voting, each person gives ')+clues+t(', one per turn. Pick the person whose clues fit least.')]
   ];
@@ -143,7 +143,7 @@ function help() {
     (i===1 && mode!=='Chaos'?'<div class="example">'+t('Example: Your card says “Sea”. You could say “waves”. Someone else might say “salt”.')+'</div>':'')+'</li>').join('')+
     '</ol><details><summary>'+t('What happens after the vote?')+'</summary><p>'+ending+'</p><p>'+
     t('If the game continues, keep your cards. After an innocent player is voted out, play just one round before each new vote. Only players still in the game who are outside the tie can vote in a runoff. If the runoff ties, only those still tied give another clue each. If everyone ties, each player gives one more clue before a fresh vote.')+
-    '</p></details>'+btn('dismiss',t('Got it')),'guide');
+    '</p></details>'+btn('credits',t('Picture credits'),'plain')+btn('dismiss',t('Got it')),'guide');
   dialog.scrollTop=0;
 }
 function roundCount(n) {
@@ -297,10 +297,19 @@ function lobby() {
 function playerActions() {
   return '<div class="actions">'+btn('rename',t('Edit name'),'plain')+btn('leave',t('Leave lobby'),'plain')+'</div>';
 }
+function restoreDialog() {
+  const options=state.players.filter(p=>!p.bot && p.id!==state.me).map(p=>
+    '<option value="'+p.id+'">'+esc(p.name)+(p.away?' · '+t('Away'):'')+'</option>').join('');
+  modal('<h2>'+t('Reconnect player')+'</h2><p>'+t('On the new phone, tap Rejoin game. Check the player’s name and enter the code shown on that phone. The old device will be disconnected.')+
+    '</p><form id="restoreForm"><label for="seat">'+t('Player')+'</label><select required id="seat"><option value="">'+t('Choose player')+
+    '</option>'+options+'</select><label for="ticket">'+t('6-digit code')+'</label><input id="ticket" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="000000" required>'+
+    '<p role="alert"></p>'+btn('restoreSeat',t('Reconnect player'))+'</form>','restoreDialog');
+}
 function join() {
-  if (state.phase!=='lobby' || state.full) return crew+'<h2>'+(state.full?t('Room full'):t('Game in progress'))+`</h2><p>${t('Stay here to join when the lobby opens.')}</p>`;
+  const rejoin=btn('returnCode',icon('replay')+t('Rejoin game'),'learn');
+  if (state.phase!=='lobby' || state.full) return crew+'<h2>'+(state.full?t('Room full'):t('Game in progress'))+`</h2><p>${t('Stay here to join when the lobby opens.')}</p>`+rejoin;
   return crew+`<h2>${t('Join the game')}</h2><form><label for="name">${t('Your name')}</label><input id="name" name="name" autocomplete="off" placeholder="${t('Enter a nickname')}" maxlength="18" required value="`+esc(draft)+'">'+
-    btn('join',t('Join game ')+icon('arrow'))+'</form>';
+    btn('join',t('Join game ')+icon('arrow'))+'</form>'+rejoin;
 }
 function playing() {
   const {phase,players,me,turn,order,tied,tally,winner,impostor} = state;
@@ -312,11 +321,10 @@ function playing() {
   const clues = phase==='clues';
   const card='<button class="secret'+(phase==='confirm'?' firstLook':'')+'" data-act="peek">'+peekLabel()+'</button>';
   if (phase==='confirm') {
-    if (host || state.confirmed) return crew+'<h2>'+t('Waiting for everyone to confirm')+'</h2><p>'+t('The first round starts automatically.')+'</p>'+reset;
-    const buttons=state.bluff ? btn('accept',t('Confirm')) :
-      btn('accept',t('I understand'))+btn('reject',t('I don’t understand'),'learn');
+    const change=state.controls?btn('reject',icon('replay')+t('Change word'),'redeal'):'';
+    if (host || state.confirmed) return crew+'<h2>'+t('Waiting for everyone to confirm')+'</h2><p>'+t('The first round starts automatically.')+'</p>'+change+reset;
     return '<h2>'+t('Check your card')+'</h2><p>'+t('Keep your screen private.')+'</p>'+card+
-      '<div class="responses">'+buttons+(state.bluff?'':'<p>'+t('Requesting a new word is anonymous.')+'</p>')+'</div>'+reset;
+      '<div class="responses">'+btn('accept',t('Confirm'))+change+'</div>'+reset;
   }
   const label=tied.length && clues?t('Tie-breaker'):clues?t('Clue round ')+state.clueRound+t(' of ')+state.clueRounds:t('Vote ')+turn+' · '+modeLabel(state.mode);
   let content = '<span class="badge">'+label+'</span>';
@@ -437,6 +445,9 @@ function render() {
     box.innerHTML='<section class="card single">'+html+(isLobby && state.me ? scoreboard() : '')+'</section>';
   }
   if (priorBox) box.querySelector('.ballotBox')?.replaceWith(priorBox);
+  if (state.controls && state.players.some(p=>!p.bot && p.id!==state.me)) {
+    box.querySelector('.card.room,.single')?.insertAdjacentHTML('beforeend',btn('restoreDialog',icon('phone')+t('Reconnect player'),'plain restorePlayer'));
+  }
   if (state.exhausted) box.querySelector('.card.room,.single')?.insertAdjacentHTML('afterbegin','<p role="status">'+t('No words left. Choose another pack or start a new game.')+'</p>');
   if (host && state.dev && !screenshot) box.insertAdjacentHTML('afterbegin',devPanel());
 }
@@ -470,8 +481,13 @@ async function refresh() {
     const changed=oldLanguage!==language;
     if(changed) $('#toast').hidden=true;
     if (state) {
+      if (!state.me && next.me && dialog.classList.contains('returnDialog')) {
+        draft=next.players.find(p=>p.id===next.me).name;
+        localStorage.setItem('nickname',draft);
+        toast(t('Welcome back!'));
+      }
       if (next.revision!==state.revision || state.me!==next.me) {
-        if (dialog.open && (state.me!==next.me || (state.phase!==next.phase && !dialog.classList.contains('avatarEditor')) || dialog.querySelector('[data-act=confirm]'))) dialog.close();
+        if (dialog.open && (state.me!==next.me || (state.phase!==next.phase && !dialog.matches('.avatarEditor,.returnDialog,.restoreDialog')) || dialog.querySelector('[data-act=confirm]'))) dialog.close();
       }
       const redealt=state.deal && next.deal && next.deal!==state.deal;
       if (redealt) {
@@ -526,11 +542,18 @@ async function send(action,fields={}) {
       body:JSON.stringify({action,revision:state.revision,...fields}),signal:AbortSignal.timeout(5000)});
     const data=await r.json();
     if (!r.ok) {
-      if (action==='avatar' && dialog.open && dialog.classList.contains('avatarEditor')) dialog.querySelector('[role=alert]').textContent=t(data.error);
+      if (dialog.open && (action==='restoreSeat' || action==='avatar' && dialog.classList.contains('avatarEditor'))) dialog.querySelector('[role=alert]').textContent=t(data.error);
       else toast(t(data.error));
       if (action==='join' && data.error==='Invalid avatar. Choose another image.') localStorage.removeItem(avatarKey);
     }
-    else if (action==='join' || action==='rename') {
+    else if (action==='returnCode') {
+      modal('<h2>'+t('Rejoin game')+'</h2><p>'+t('Show this code to your host. Ask them to choose Reconnect player and select your name.')+
+        '</p><strong class="returnCode">'+esc(data.code)+'</strong><p>'+t('Valid for 3 minutes. Keep this screen open.')+'</p>'+
+        btn('returnCode',t('New code'),'learn'),'returnDialog');
+    } else if (action==='restoreSeat') {
+      dialog.close();
+      toast(t('Player reconnected.'));
+    } else if (action==='join' || action==='rename') {
       draft=fields.name.trim();
       localStorage.setItem('nickname',draft);
     }
@@ -539,6 +562,7 @@ async function send(action,fields={}) {
   finally {writing=false; previous=null; refresh();}
 }
 document.addEventListener('invalid',e=>{
+  if (e.target.id==='ticket') return e.target.setCustomValidity(t('Enter the 6-digit code.'));
   if (e.target.tagName==='INPUT') e.target.setCustomValidity(e.target.id==='guess'?t('Enter a word.'):t('Enter a name.'));
 },true);
 document.addEventListener('input',e=>{
@@ -547,7 +571,9 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();
-  if (e.target.id==='guessForm') {
+  if (e.target.id==='restoreForm') {
+    send('restoreSeat',{id:$('#seat').value,code:$('#ticket').value});
+  } else if (e.target.id==='guessForm') {
     const guess=$('#guess').value.trim();
     if (!/[\p{L}\p{N}]/u.test(guess)) return toast(t('Enter a word first.'));
     confirmDo(t('Guess “')+esc(guess)+t('”?'),t('You only get one chance. Check your spelling.'),t('Lock in guess'),'guess');
@@ -582,6 +608,17 @@ document.addEventListener('click',async e=>{
   }
   if (act==='editAvatar') return editAvatar();
   if (act==='help') return help();
+  if (act==='credits') {
+    try {
+      const photos=await (await fetch('/credits')).json();
+      if (!dialog.open || !dialog.classList.contains('guide')) return;
+      const rows=photos.map(p=>'<li><strong>'+esc(p.name.replaceAll('_',' '))+'</strong><br>'+esc(p.artist)+
+        ' · '+esc(p.license)+'<br>'+esc(p.source)+'<br>'+esc(p.licenseUrl)+'</li>').join('');
+      modal('<h2>'+t('Picture credits')+'</h2><p>Wikimedia Commons</p><ul class="pictureCredits">'+rows+'</ul>','photoCredits');
+      dialog.scrollTop=0;
+    } catch {toast(t('Game server unavailable'));}
+    return;
+  }
   if (act==='dismiss') return dialog.close();
   if (act==='fullscreen') {
     try {if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen();}
@@ -592,6 +629,8 @@ document.addEventListener('click',async e=>{
     sound=!sound; localStorage.setItem('sound',sound?'on':'off'); header(); ping(); return;
   }
   if (!state || writing) return;
+  if (act==='restoreDialog') return restoreDialog();
+  if (act==='restoreSeat') return;
   if (act==='devToggle') return toggleDev();
   if (act==='start') {
     const away=state.players.filter(p=>p.away);
@@ -654,7 +693,7 @@ document.addEventListener('click',async e=>{
     dialog.close();
     return send('pack',{pack});
   }
-  if (act==='redeal') return confirmDo(t('Change the word for everyone?'),t('Everyone confirms a new word before round one restarts. Roles and speaking order stay the same.'),'ROLL',act);
+  if (act==='redeal' || act==='reject') return confirmDo(t('Change the word for everyone?'),t('Everyone confirms a new word before round one restarts. Roles and speaking order stay the same.'),t('Change word'),act);
   if (act==='resetScore') return confirmDo(t('Reset the score?'),t('Both sides will start at zero. Players and settings stay the same.'),t('Reset score'),act);
   if (act==='skip') return confirmDo(t('Skip the last guess?'), t('The group will win immediately. Use this if the impostor can’t play.'),t('Skip guess'),act);
   if (act==='skipSpeaker') return confirmDo(t('Skip speaker')+'?',nameOf(state.speaker)+t(' will lose this turn.'),t('Skip speaker'),act);

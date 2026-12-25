@@ -8,3 +8,5 @@ Thumbs.db
 coverage/
 .vscode/
 .idea/
+
+*.app/
