@@ -1,5 +1,19 @@
 'use strict';
 const avatarKey='oddword.avatar';
+const accessoryKey='oddword.accessory';
+function accessoryArt(key) {
+  const {slot,svg}=wardrobe.items[key];
+  return '<svg class="gear gear-'+slot+' '+key+'" viewBox="0 0 60 36" aria-hidden="true" fill="none" stroke="#221831" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">'+svg+'</svg>';
+}
+function outfitArt(value) {
+  if (!value || value==='none') return '';
+  const outfit=wardrobe.decode(value);
+  return outfit?wardrobe.slots.map(slot=>outfit[slot]?accessoryArt(outfit[slot]):'').join(''):'';
+}
+function preferredAccessory() {
+  const key=localStorage.getItem(accessoryKey);
+  return wardrobe.decode(key)?key:'none';
+}
 function preferredAvatar() {
   try {
     const saved=JSON.parse(localStorage.getItem(avatarKey));
@@ -11,6 +25,10 @@ function preferredAvatar() {
 function editAvatar() {
   const me=who(state.me);
   if (!me || host) return;
+  const outfit=wardrobe.decode(me.accessory) || {};
+  const categories={base:'Avatars',head:'Hats',eyes:'Eyes',face:'Face',neck:'Neck'};
+  const samples={head:'crown',eyes:'hearts',face:'moustache',neck:'bow'};
+  let tab='base';
   let stream, photo, selected=me.photoId?null:me.slot, generation=0;
   modal('<div class="editorBody"></div>','avatarEditor');
   const body=dialog.querySelector('.editorBody');
@@ -43,27 +61,69 @@ function editAvatar() {
   const back=button('back','Back','plain');
   async function save(value) {
     if (writing || !active()) return;
-    if (!await send('avatar',{avatar:value})) {
+    const accessory=wardrobe.encode(outfit);
+    if (!await send('avatar',{avatar:value,accessory})) {
       if (active() && !body.querySelector('[role=alert]').textContent) error('Connection interrupted. Check the game before retrying.');
       return;
     }
     if (active()) dialog.close();
-    try { localStorage.setItem(avatarKey,JSON.stringify(value)); }
+    try {
+      if (value!==undefined) localStorage.setItem(avatarKey,JSON.stringify(value));
+      localStorage.setItem(accessoryKey,accessory);
+    }
     catch { toast(t('Avatar updated, but this browser could not save it for next time.')); }
   }
   function menu() {
     clean();
-    const options=Array.from({length:16},(_,slot)=>
-      '<button data-editor="pick" data-slot="'+slot+'" aria-label="'+t('Avatar')+' '+(slot+1)+'" aria-pressed="'+(selected===slot)+'">'+face({slot})+'</button>').join('');
-    page('Choose an avatar','<div class="photoChoices">'+button('upload','Upload a photo','learn','upload')+
-      button('camera','Take a photo','learn','camera')+'</div><input type="file" hidden accept="image/*">'+
-      '<div class="faceGrid">'+options+'</div>'+button('random','Randomize')+button('save','Save avatar','primary'));
-    body.querySelector('[data-editor=save]').disabled=selected===null;
+    const tabs=Object.keys(categories).map(key=>'<button data-editor="tab" data-tab="'+key+'">'+
+      (key==='base'?face({slot:0}):accessoryArt(samples[key]))+'<span>'+t(categories[key])+'</span></button>').join('');
+    const dice='<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><g transform="rotate(-12 12 12)">'+
+      '<rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/>'+
+      '<circle cx="8" cy="8" r="1.7"/><circle cx="16" cy="16" r="1.7"/><circle cx="12" cy="12" r="1.7"/></g></svg>';
+    page('Choose an avatar','<div class="outfitStage"><button data-editor="mix">'+dice+t('Mix outfit')+'</button>'+
+      '<div class="gearPreview"></div><button data-editor="clear">'+icon('x')+t('Clear outfit')+'</button></div>'+
+      '<div class="closetTabs" role="group" aria-label="'+t('Accessories')+'">'+tabs+'</div>'+
+      '<div class="closetPanel"></div><input type="file" hidden accept="image/*">'+button('save','Save avatar','primary'));
+    showTab();
+  }
+  function inSlot(slot) {
+    return Object.keys(wardrobe.items).filter(k=>wardrobe.items[k].slot===slot);
+  }
+  function showTab() {
+    const panel=body.querySelector('.closetPanel');
+    if (tab==='base') {
+      const options=Array.from({length:16},(_,slot)=>
+        '<button data-editor="pick" data-slot="'+slot+'" aria-label="'+t('Avatar')+' '+(slot+1)+'">'+face({slot})+'</button>').join('');
+      panel.innerHTML='<div class="photoChoices">'+button('upload','Upload a photo','learn','upload')+
+        button('camera','Take a photo','learn','camera')+'</div><div class="faceGrid">'+options+'</div>'+
+        '<div class="faceTools">'+(me.photoId?button('restore','My photo','shuffle'):'')+button('random','Randomize','shuffle')+'</div>';
+    } else {
+      const options=['none',...inSlot(tab)].map(key=>{
+        const label=t(key==='none'?'No accessory':wardrobe.items[key].name);
+        return '<button data-editor="gear" data-gear="'+key+'" title="'+label+'" aria-label="'+label+'">'+
+          (key==='none'?'<span class="noGear" aria-hidden="true"></span>':accessoryArt(key))+'</button>';
+      }).join('');
+      panel.innerHTML='<div class="itemName" aria-live="polite"></div><div class="gearGrid">'+options+'</div>';
+    }
+    previewGear();
+  }
+  function previewGear() {
+    const preview=selected===null?{photoId:me.photoId}:{slot:selected};
+    body.querySelector('.gearPreview').innerHTML=face({...preview,accessory:wardrobe.encode(outfit)});
+    body.querySelector('[data-editor=clear]').disabled=!Object.keys(outfit).length;
+    for (const b of body.querySelectorAll('[data-tab]')) {
+      b.setAttribute('aria-pressed',String(tab===b.dataset.tab));
+      b.classList.toggle('worn',!!outfit[b.dataset.tab]);
+    }
+    for (const b of body.querySelectorAll('[data-slot]')) b.setAttribute('aria-pressed',String(Number(b.dataset.slot)===selected));
+    if (tab!=='base') {
+      body.querySelector('.itemName').textContent=t(wardrobe.items[outfit[tab]]?.name || 'No accessory');
+      for (const b of body.querySelectorAll('[data-gear]')) b.setAttribute('aria-pressed',String(b.dataset.gear===(outfit[tab] || 'none')));
+    }
   }
   function select(slot) {
     selected=slot;
-    for (const b of body.querySelectorAll('[data-slot]')) b.setAttribute('aria-pressed',String(Number(b.dataset.slot)===slot));
-    body.querySelector('[data-editor=save]').disabled=false;
+    previewGear();
   }
   function filePicker(camera) {
     const input=body.querySelector('input[type=file]');
@@ -115,7 +175,8 @@ function editAvatar() {
   function crop(source) {
     clean();
     photo=source;
-    page('Adjust photo','<canvas width="320" height="320" tabindex="0" aria-label="'+t('Drag to reposition')+'"></canvas>'+
+    page('Adjust photo','<div class="cropPreview"><canvas width="320" height="320" tabindex="0" aria-label="'+t('Drag to reposition')+'"></canvas>'+
+      outfitArt(wardrobe.encode(outfit))+'</div>'+
       '<p>'+t('Drag to reposition')+'</p><label>'+t('Zoom')+'<input type="range" min="1" max="4" step="0.01" value="1"></label>'+
       button('apply','Save avatar','primary')+back);
     const preview=body.querySelector('canvas'), zoom=body.querySelector('input');
@@ -159,6 +220,21 @@ function editAvatar() {
     if (!b || writing) return;
     switch(b.dataset.editor) {
       case 'back': return menu();
+      case 'tab': tab=b.dataset.tab; return showTab();
+      case 'restore': return select(null);
+      case 'gear':
+        if (b.dataset.gear==='none' || outfit[tab]===b.dataset.gear) delete outfit[tab];
+        else outfit[tab]=b.dataset.gear;
+        return previewGear();
+      case 'clear':
+        for (const slot of wardrobe.slots) delete outfit[slot];
+        return previewGear();
+      case 'mix':
+        for (const slot of wardrobe.slots) {
+          const options=inSlot(slot).filter(key=>key!==outfit[slot]);
+          outfit[slot]=options[Math.floor(Math.random()*options.length)];
+        }
+        return previewGear();
       case 'pick': return select(Number(b.dataset.slot));
       case 'random': {
         const options=Array.from({length:16},(_,i)=>i).filter(i=>i!==selected);
@@ -166,7 +242,7 @@ function editAvatar() {
       }
       case 'camera': return camera();
       case 'upload': return filePicker(false);
-      case 'save': return save(selected);
+      case 'save': return save(selected ?? undefined);
       case 'snap': {
         const video=body.querySelector('video');
         const image=document.createElement('canvas');

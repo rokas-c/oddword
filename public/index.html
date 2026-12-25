@@ -8,15 +8,23 @@
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/style.css">
 <script src="/lt.js" defer></script>
-<script src="/app.js" defer></script>
+<link rel="stylesheet" href="/party.css">
+<script src="/accessories.js" defer></script>
 <script src="/avatar.js" defer></script>
+<script src="/party.js" defer></script>
+<script src="/app.js" defer></script>
 </head>
 <body>
+<div id="playArea">
 <header></header>
 <main>
 <div class="brand" role="img" aria-label="Oddword"><span>ODD</span><span>WORD</span></div>
 <div id="game"></div>
 </main>
+</div>
+<div id="gameTools" hidden></div>
+<div id="bursts" aria-hidden="true"></div>
+<div id="reveal" hidden></div>
 <dialog></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="offline" role="alert" hidden>Connection lost. Reconnecting…</div>

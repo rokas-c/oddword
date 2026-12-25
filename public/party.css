@@ -1,0 +1,324 @@
+/* Room and game modes */
+.roomTabs,.distribution div{display:flex;gap:4px;padding:4px;border-radius:17px;background:#e8ddff;border:2px solid #d5c1ff}
+.roomTabs{margin-bottom:17px}
+.roomTabs button,.distribution button{flex:1;min-height:40px;border-radius:12px;color:#5225a3;gap:6px;line-height:1.12}
+.roomTabs button[aria-pressed=true],.distribution button[aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 2px 0 #b6a0da}
+.roomTabs button:hover,.distribution button:hover{color:var(--purple)}
+.roomTabs button:last-child{flex:1.25}
+.roomTabs .icon{width:20px}
+.modeCards{display:grid;gap:9px}
+.modeCards button{background:white;border:2px solid #e1d5c3;border-radius:17px;padding:11px 12px;text-align:left;justify-content:start;line-height:1.16;gap:13px}
+.modeCards button:hover{border-color:#9c79e4}
+.modeCards button[aria-pressed=true]{background:#f1eaff;border-color:var(--purple);box-shadow:0 2px var(--purple)}
+.modeCards button>.icon{margin-left:auto;background:var(--purple);color:white;width:22px;height:22px;padding:4px;border-radius:50%}
+.modeCards button[aria-pressed=false]>.icon,.packMenu button[aria-pressed=false]>.icon{visibility:hidden}
+.modeArt{display:flex;width:48px;flex:none;justify-content:center}
+.modeArt .avatar{width:40px}
+.modeArt .avatar:not(:only-child){width:30px}
+.modeArt .avatar+.avatar{margin:-4px 0 0 -7px}
+.modeCards strong{display:block;font:22px var(--display)}
+.modeCards em{font:800 13px Nunito,sans-serif;padding:1px 5px;background:var(--sun);border-radius:8px;vertical-align:middle;white-space:nowrap}
+.modeCards small,.room .explain{display:block;font-size:14px;color:#655b73;margin-top:3px}
+.room .explain{text-align:left;margin:6px 0 0}
+.switch,.distribution,.gearTitle{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;margin:14px 0 0;font-size:16px}
+.switch{min-height:40px}
+.switch span{flex:none;padding:3px;width:48px;border-radius:20px;background:#867b96}
+.switch span:after{content:'';display:block;width:21px;height:21px;background:white;border-radius:50%}
+.switch[aria-checked=true] span{background:var(--purple)}
+.switch[aria-checked=true] span:after{margin-left:auto}
+.distribution div{flex:none;gap:1px;border-radius:14px;padding:3px}
+.distribution button{min-height:34px;padding:0 10px;font-size:14px;flex:auto;border-radius:9px}
+.packMenu{padding-bottom:0}
+.packMenu h2{margin-bottom:5px}
+.packMenu p{margin:0 0 16px}
+.packMenu .choices button:first-child{grid-column:1/-1;min-height:48px}
+.packMenu .choices button:first-child small{display:none}
+.packApply{position:sticky;bottom:0;background:var(--paper);padding:10px 0 20px;z-index:1}
+.packApply .primary{margin:0}
+.twist{display:grid;gap:5px;border:2px dashed #6337c9;background:#eee7ff;color:#502691;padding:11px;border-radius:15px;margin-top:15px}
+.twist strong{font:25px var(--display)}
+.culprits{display:flex;justify-content:center;gap:12px}
+.culprit{min-width:0;display:grid;justify-items:center;align-content:start}
+.culprit h3{max-width:100%}
+.culprit .editFace,.culprit>.avatar{margin-bottom:6px}
+@media(min-width:821px){.host.final .culprit:not(:only-child){display:grid;gap:2px}}
+@media(max-width:480px){
+  .modeCards button{padding:9px 8px;gap:8px}
+  .modeCards strong{font-size:20px}
+  .modeCards small,.room .explain{font-size:13px}
+  .roomTabs button,.switch,.distribution{font-size:15px}
+  .distribution button{font-size:13px;padding:0 7px}
+  .modeCards button>.icon{width:19px;height:19px}
+  .modeArt .avatar{width:34px}
+  .modeArt{width:43px}
+  .roomTabs .icon{display:none}
+  .roomTabs button:last-child{flex:1.55}
+}
+@media(max-width:350px){.distribution{flex-wrap:wrap}.distribution div{width:100%}.modeCards .modeArt{width:33px}.modeArt .avatar:not(:only-child){width:23px}}
+
+/* Avatar details */
+.avatar.photo img{width:100%;height:100%;position:absolute;inset:0;border-radius:50%;object-fit:cover}
+.gear{width:100%;pointer-events:none;display:block}
+:is(.avatar,.cropPreview)>.gear{position:absolute;z-index:1}
+.gear-head{width:94%;top:-37%;left:3%}
+.gear.crown,.gear.partyHat,.gear.tophat{width:80%;top:-33%;left:10%}
+.gear.crown{transform:rotate(-10deg)}
+.gear.cap{width:101%;left:2%;top:-33%;transform:rotate(-7deg)}
+.gear.sprout{width:76%;left:13%;top:-40%}
+.gear.halo{top:-42%;transform:rotate(8deg)}
+.gear.catEars,.gear.horns{width:105%;top:-26%;left:-2.5%}
+.gear-eyes{width:100%;left:0;top:17%}
+.gear-face{width:64%;left:18%;top:56%}
+/* Keep the animated eyes visible through clear lenses, but not below solid frames. */
+.avatar:has(.gear-face) i{height:39%;margin-bottom:13%}
+.avatar:has(.gear-face) .gear-eyes{top:12%}
+.avatar:has(.gear.round) i{height:35%;width:26%;margin-inline:7%}
+.avatar:has(.gear.round):has(.gear-face) i{margin-bottom:10%}
+.avatar:has(.gear-eyes:not(.round,.mask,.patch,.monocle)) i{visibility:hidden}
+.avatar:has(.gear.patch,.gear.monocle) i:nth-child(2){visibility:hidden}
+.gear.blush,.gear.whiskers{width:94%;left:3%;top:51%}
+.gear.plaster{width:51%;left:53%;top:55%}
+.gear.beard{width:85%;left:7.5%;top:57%}
+.gear.clown{width:51%;left:24.5%;top:54%}
+.gear.gum{width:75%;left:17%;top:53%}
+.gear-neck{width:70%;left:15%;top:82%}
+.gear.scarf,.gear.phones,.gear.cape{width:87%;left:6.5%;top:78%}
+.gear.lei,.gear.gold,.gear.pearls{width:83%;left:8.5%;top:82%}
+.avatarEditor:has(.outfitStage){padding:17px 18px 21px;max-height:95svh;width:min(94%,450px)}
+.avatarEditor:has(.outfitStage) h2{margin:5px 0 15px;padding-inline:24px}
+.outfitStage{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:center;background:radial-gradient(#b098f1 1px,transparent 1.3px) center/13px 13px,#e6daff;border:2px solid #c6aff9;border-radius:20px;min-height:clamp(112px,20svh,175px);padding:4px 8px;isolation:isolate}
+.gearPreview{position:relative;display:grid;place-items:center}
+.gearPreview:before{content:'';position:absolute;inset:-20% 0;margin:auto;aspect-ratio:1;max-width:95%;max-height:18svh;background:#fffaf0;border-radius:50%;z-index:-1}
+.gearPreview .avatar{width:clamp(54px,10svh,91px);max-width:80%;border-width:3px}
+.outfitStage button{display:grid;justify-items:center;align-content:center;line-height:1.13;font-size:13px;color:#522599;gap:7px;min-height:62px;background:#e6daffcc;border-radius:14px}
+.outfitStage .icon{width:39px;height:39px;background:white;border:2px solid var(--ink);border-radius:50%;padding:7px;box-shadow:0 3px var(--ink);color:var(--ink)}
+.outfitStage [data-editor=mix] .icon{background:var(--sun)}
+.outfitStage button:disabled{opacity:.52}
+.outfitStage button:enabled:hover .icon{transform:rotate(-10deg);background:#ffdf60}
+.closetTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0}
+.closetTabs button{position:relative;flex-direction:column;gap:4px;border-radius:13px;min-height:64px;font-size:14px;color:#5a5070;line-height:1.1;border:2px solid transparent}
+.closetTabs button:hover,.gearGrid button:hover,.faceGrid button:hover{background:#eee5ff}
+.closetTabs button[aria-pressed=true]{background:#e8ddff;border-color:#7851df;color:#5123ab}
+.closetTabs .worn:after{content:'';position:absolute;right:3px;top:3px;border-radius:50%;background:#55e6a1;border:1.5px solid var(--ink);width:6px;height:6px}
+.closetTabs .avatar{width:27px}
+.closetTabs .gear{width:42px;height:27px;transform:none}
+.closetPanel{min-height:max(calc(152px + clamp(136px,20svh,172px)),calc(56px + clamp(192px,30svh,272px)))}
+.closetPanel .photoChoices{margin:0 0 10px}
+.closetPanel .photoChoices .learn{min-height:46px;line-height:1.15;flex-direction:row;font-size:15px;gap:6px}
+.closetPanel .photoChoices .icon{width:20px}
+.closetPanel .faceGrid button{min-height:44px;padding:3px}
+.closetPanel .faceGrid .avatar{width:clamp(34px,5svh,43px)}
+.faceTools{display:flex;justify-content:center;gap:24px}
+.shuffle{color:var(--purple);font-size:15px;min-height:38px}
+.shuffle:hover{text-decoration:underline}
+.itemName{font:22px var(--display);margin-bottom:10px;color:#472686}
+.gearGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.gearGrid button{border:2px solid transparent;border-radius:14px;background:#f2ebdf;min-height:clamp(48px,7.5svh,68px)}
+.gearGrid button[aria-pressed=true]{background:#e2d4ff;border-color:var(--purple)}
+.gearGrid .gear{width:min(77%,60px);transform:none}
+.gearGrid:has(:last-child:nth-child(12)) button{min-height:clamp(56px,10svh,88px)}
+.noGear{width:26px;height:26px;border:3px solid #716581;border-radius:50%;display:grid;place-items:center}
+.noGear:after{content:'';display:block;width:21px;height:3px;background:#716581;transform:rotate(-45deg)}
+.avatarEditor .closetPanel+.primary{margin-top:12px}
+.avatarEditor .cropPreview{position:relative;width:min(93%,32svh,284px);margin:18px auto 16px}
+.avatarEditor .cropPreview canvas{width:100%}
+.avatarEditor .cropPreview:has(.gear-neck,.beard){margin-bottom:min(13svh,115px)}
+.avatarEditor .cropPreview:has(.gear-head){margin-top:min(16svh,138px)}
+.person:has(.gear-head){padding-top:16px}
+.person:has(.gear-neck){padding-bottom:14px}
+.starter:has(.gear-head){padding-top:21px}
+.starter:has(.gear-neck){padding-bottom:18px}
+.single>.editFace:has(.gear-head),.culprit:has(.gear-head){margin-top:22px}
+.single>.editFace:has(.gear-neck),.culprit:has(.gear-neck) .avatar{margin-bottom:22px}
+.revealCard .avatar:has(.gear-neck){margin-bottom:29px}
+@media(max-height:720px),(max-width:360px){
+  .avatarEditor:has(.outfitStage){padding:13px 12px 16px}
+  .avatarEditor:has(.outfitStage) h2{font-size:21px;margin:4px 0 10px}
+  .outfitStage{min-height:clamp(90px,17svh,125px);padding:2px 6px}
+  .gearPreview .avatar{width:clamp(44px,8.5svh,64px);border-width:2px}
+  .gearPreview:before{max-height:14svh}
+  .outfitStage button{font-size:12px}
+  .outfitStage .icon{width:32px;height:32px;padding:5px}
+  .closetTabs{gap:2px;margin:7px 0}
+  .closetTabs button{min-height:51px;gap:3px}
+  .closetTabs .gear{width:34px;height:21px}
+  .closetTabs .avatar{width:21px}
+  .closetPanel{min-height:247px}
+  .closetPanel .photoChoices{margin-bottom:6px}
+  .closetTabs button{font-size:11.5px;line-height:1}
+  .faceTools{gap:9px}
+  .faceTools .shuffle{font-size:13px}
+  .gearGrid:has(:last-child:nth-child(12)) button{min-height:64px}
+  .closetPanel .photoChoices .learn{font-size:13px;min-height:38px;padding:3px;gap:4px}
+  .closetPanel .photoChoices .icon{width:16px}
+  .closetPanel .faceGrid button{min-height:40px;padding:1px}
+  .closetPanel .faceGrid .avatar{width:32px}
+  .gearGrid{gap:5px}
+  .gearGrid button{min-height:44px}
+  .itemName{font-size:19px;margin-bottom:6px}
+  .shuffle{min-height:31px;font-size:14px}
+  .avatarEditor .closetPanel+.primary{margin-top:6px}
+}
+#playArea:has(.modeCards) .brand{margin-bottom:24px}
+@media(min-width:351px) and (max-width:480px){
+  .modeCards button{gap:12px;padding:10px 11px}
+}
+@media(max-width:820px){
+  #playArea:has(.modeCards) main{padding-top:8px}
+  #playArea:has(.modeCards) .brand{font-size:45px}
+  .player .room:has(.modeCards){padding:15px}
+  .modeCards button{padding-block:8px}
+  .modeCards .modeArt .avatar:not(:only-child){width:26px}
+  .room:has(.modeCards) .primary{font-size:21px;min-height:48px;margin-top:12px}
+}
+.profileFace:after,.cameraBadge{z-index:2}
+@media(prefers-reduced-motion:no-preference){
+ .avatar i{animation:blink 5.3s ease-in-out infinite}
+ .avatar i:after{animation:glance 7.7s ease-in-out infinite}
+ .person:nth-child(even) .avatar i,.faceGrid button:nth-child(3n) i{animation-delay:-2.2s}
+ .person:nth-child(3n) .avatar i,.faceGrid button:nth-child(4n) i{animation-delay:-3.7s}
+ .current .avatar{animation:bob 3s ease-in-out infinite}
+ .choose .person:hover .avatar,.faceGrid button:hover .avatar{transform:rotate(-9deg)}
+ .culprits .avatar{animation:bob 3.2s ease-in-out infinite}
+}
+@keyframes blink{0%,44%,48%,100%{scale:1}46%{scale:1 .06}}
+@keyframes glance{0%,29%,47%,100%{translate:0}32%,43%{translate:24% 3%}71%,81%{translate:-18% -6%}}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -3px}}
+/* Reactions and per-device screen controls */
+#playArea{flex:1;display:flex;flex-direction:column;min-height:100svh}
+body:has(#gameTools:not([hidden])){height:100dvh}
+body:has(#gameTools:not([hidden])) #playArea{min-height:0;overflow:auto;scroll-padding-bottom:12px}
+#playArea header{flex:none}
+body:has(#gameTools:not([hidden])) main{padding-bottom:24px}
+@media(max-height:700px) and (max-width:820px){
+  .player main{padding-top:7px}
+  .player .brand{font-size:41px;margin-bottom:20px}
+}
+@media(max-height:600px){
+  .avatarEditor{max-height:95svh;padding-top:16px}
+  .avatarEditor .faceGrid{gap:4px}
+  .packMenu .primary{font-size:19px;min-height:44px}
+}
+@media(min-width:821px) and (max-height:960px){
+  .host:not(.playing) .brand{font-size:min(7vw,10vh);margin-top:-20px;margin-bottom:28px}
+  .host:not(.playing) header{height:74px}
+  .host .room{padding:20px 24px}
+  .host .modeCards button{padding:8px 12px}
+  .host .roomTabs{margin-bottom:11px}
+  .host .modeCards strong{font-size:21px}
+  .host .switch,.host .distribution{margin-top:9px}
+}
+
+#gameTools:not([hidden]){position:relative;display:flex;align-items:center;justify-content:center;gap:6px;flex:none;padding:6px 0 calc(10px + env(safe-area-inset-bottom));color:white;z-index:4}
+#gameTools>button{padding:9px 14px;min-height:44px;background:#351774f5;border:2px solid #fff9;border-radius:30px;font-size:14px;gap:6px;white-space:nowrap;box-shadow:0 3px #24104277}
+#gameTools>button:hover,#gameTools>button[aria-expanded=true]{background:var(--ink);border-color:var(--sun)}
+#gameTools>button[aria-pressed=true] .icon,#gameTools>button[data-party=react] .icon{color:var(--sun)}
+#gameTools>button[aria-pressed=false]{opacity:.85}
+#gameTools>button:disabled{opacity:.62;cursor:default}
+body:has(#reveal:not([hidden])) #gameTools:has([data-party=react]){z-index:11;pointer-events:none}
+body:has(#reveal:not([hidden])) #gameTools :is([data-party=react],#emojiTray){pointer-events:auto}
+body:has(#reveal:not([hidden])) [data-party=wake]{display:none}
+body:has([data-party=react]) .revealStage small{bottom:calc(71px + env(safe-area-inset-bottom))}
+@media(max-height:520px){
+ body:has([data-party=react]) .revealStage small{left:10px;bottom:calc(19px + env(safe-area-inset-bottom))}
+}
+#emojiTray:not([hidden]){position:absolute;bottom:calc(64px + env(safe-area-inset-bottom));width:min(94vw,348px);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(6,1fr);background:var(--paper);border:var(--border);border-radius:24px;padding:7px;box-shadow:var(--shadow)}
+#emojiTray button{height:48px;font-size:28px;border-radius:50%}
+#emojiTray button:hover{background:#e8dcff;transform:scale(1.13)}
+@media(max-width:390px){#gameTools>button{font-size:13px;padding:8px}}
+@media(max-width:315px){#emojiTray:not([hidden]){grid-template-columns:repeat(4,1fr)}}
+.wakeVideo{position:fixed;bottom:0;left:0;opacity:.01;width:2px;height:2px;pointer-events:none}
+#bursts,.confetti{position:fixed;inset:0;z-index:7;overflow:hidden;pointer-events:none}
+#bursts{z-index:10}
+.reaction{position:absolute;bottom:calc(72px + env(safe-area-inset-bottom));font-size:clamp(46px,6vw,78px);text-align:center;max-width:min(29vw,150px)}
+.reaction span{position:relative;display:inline-block;line-height:1.26;filter:drop-shadow(0 3px 0 #22183190) drop-shadow(0 0 4px #fff)}
+.reaction span:before,.reaction span:after{content:'';position:absolute;right:-.14em;top:0;width:.4em;height:.52em;background:var(--sun);clip-path:polygon(50% 0,64% 35%,100% 50%,64% 65%,50% 100%,36% 65%,0 50%,36% 35%)}
+.reaction span:after{left:-.18em;top:.7em;background:white;scale:.7}
+.reaction small{display:block;position:relative;background:var(--ink);color:white;font-size:clamp(13px,1.3vw,19px);border:2px solid white;border-radius:20px;box-shadow:0 3px #22183180;padding:3px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* A three-count, then a card and a separate verdict beat. */
+#reveal:not([hidden]){position:fixed;inset:0;z-index:9;overflow:hidden}
+.revealStage{position:relative;width:100%;height:100%;color:white;flex-direction:column;outline:0;overflow:hidden;background:radial-gradient(ellipse at center,#a074ff,#5827b8 50%,#241146 92%);animation:curtain 6.5s both}
+button.revealStage:not(:disabled):active{transform:none}
+.countdown,.revealCard,.revealStage small{z-index:1}
+.revealStage small{position:absolute;bottom:max(5dvh,env(safe-area-inset-bottom));background:#200b52b3;border:1px solid #ffffff70;padding:7px 18px;border-radius:30px}
+.rays{position:absolute;width:150vmax;height:150vmax;background:repeating-conic-gradient(#fff2 0deg 7deg,transparent 7deg 20deg);animation:rotateRays 40s linear infinite}
+.beams{position:absolute;inset:0;background:radial-gradient(circle,#fff6 1px,transparent 1.5px) 0 0/9px 9px;mask-image:radial-gradient(transparent 35%,#0007)}
+.revealStage:before,.revealStage:after{content:'';position:absolute;top:-5%;left:10%;width:40%;height:135%;background:linear-gradient(#fff9,transparent);clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);transform-origin:top;animation:sweep 3.3s ease-in-out infinite alternate}
+.revealStage:after{left:50%;animation-direction:alternate-reverse}
+.countdown{display:grid;place-items:center;position:absolute;inset:0;pointer-events:none}
+.countdown em{font:clamp(21px,5vmin,40px) var(--display);text-shadow:0 3px var(--ink);translate:0 max(-178px,-22vmin);animation:hold 2.8s both}
+.countdown b{font:clamp(95px,34vmin,240px)/1 var(--display);position:absolute;color:var(--sun);animation:count .95s both;text-shadow:0 .06em var(--ink);-webkit-text-stroke:.07em var(--ink);paint-order:stroke fill}
+.countdown b:nth-of-type(2){animation-delay:.95s;color:#fffaf0}
+.countdown b:nth-of-type(3){animation-delay:1.9s}
+.revealCard{position:relative;display:grid;justify-items:center;gap:15px;width:min(85vw,430px);background:radial-gradient(#7146d217 1px,transparent 1.5px) 0 0/8px 8px,var(--paper);color:var(--ink);padding:clamp(48px,8vh,78px) 14px 36px;border-radius:34px;border:4px solid;box-shadow:0 9px var(--ink),0 25px 56px #23134488;animation:dealIn .95s 2.83s both}
+.revealCard:before,.revealCard:after{content:'✦';position:absolute;font:clamp(48px,13vmin,90px)/1 Arial,sans-serif;top:2%;left:-.38em;color:var(--sun);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;animation:twinkle 1.7s 3.35s both infinite}
+.revealCard:after{top:auto;bottom:16%;left:auto;right:-.32em;font-size:clamp(36px,10vmin,68px);animation-delay:3.75s}
+.revealCard .avatar{width:clamp(82px,min(27vw,18vh),140px);border-width:4px;margin-bottom:12px}
+.revealCard .avatar i{border-width:3px}
+.revealCard strong{font:clamp(30px,8vmin,49px)/1.08 var(--display);overflow-wrap:anywhere;max-width:100%;min-width:0}
+.verdict{font:clamp(21px,5.6vmin,32px)/1.15 var(--display);padding:9px 20px;border:var(--border);border-radius:12px;box-shadow:0 4px var(--ink);background:#7de3aa;animation:stamp .65s 3.85s both}
+.caught .verdict{background:var(--pink)}
+@media(min-height:521px){
+ .player .revealStage{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+}
+@media(min-height:521px) and (max-height:680px){
+ .revealCard{padding:40px 12px 22px;gap:10px}
+ .revealCard strong{font-size:24px}
+ .revealCard .avatar{width:74px}
+ .revealCard .avatar:has(.gear-neck){margin-bottom:20px}
+ .verdict{font-size:19px;padding:7px 12px}
+}
+@media(max-height:520px){
+ .revealCard{padding:27px 12px 14px;gap:6px;grid-template-columns:30% 1fr;width:min(87vw,470px)}
+ .revealCard .avatar{grid-row:span 2;width:min(20vh,72px)}
+ .revealCard strong{font-size:23px}
+ .verdict{padding:4px 10px;font-size:18px}
+ .revealStage small{bottom:3vh;font-size:12px;padding:4px 12px}
+}
+@keyframes curtain{0%,95%{opacity:1}100%{opacity:0}}
+@keyframes rotateRays{to{transform:rotate(360deg)}}
+@keyframes sweep{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+@keyframes count{0%{opacity:0;transform:scale(1.65) rotate(-12deg)}26%{opacity:1;transform:scale(.92) rotate(4deg)}45%,72%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.56) rotate(9deg)}}
+@keyframes hold{0%,85%{opacity:1}100%{opacity:0}}
+@keyframes dealIn{0%{opacity:0;transform:perspective(850px) rotateY(-100deg) translateY(28vh) scale(.5)}60%{opacity:1;transform:perspective(850px) rotateY(12deg) translateY(-2vh) rotate(4deg) scale(1.03)}100%{transform:rotate(-3deg)}}
+@keyframes stamp{0%{opacity:0;transform:rotate(-14deg) scale(2)}46%{opacity:1;transform:rotate(7deg) scale(.91)}70%{transform:rotate(4deg) scale(1.08)}100%{transform:rotate(5deg)}}
+@keyframes twinkle{0%,100%{transform:scale(.65) rotate(-12deg)}50%{transform:scale(1) rotate(12deg)}}
+
+/* Moment-to-moment cues */
+.voice{display:flex;align-items:center;gap:3px;height:26px;flex:none;margin-left:3px}
+.voice i{width:4px;height:40%;border-radius:8px;background:var(--ink)}
+.voice i:nth-child(even){height:75%;animation-delay:-.36s}
+.voice i:nth-child(3){height:100%;animation-delay:-.63s}
+.voice i:nth-child(4){animation-delay:-.12s}
+.voice i:nth-child(5){animation-delay:-.55s}
+.final .single{background:linear-gradient(180deg,#cffff0,var(--paper) 38%)}
+.final.spyWin .single{background:linear-gradient(180deg,#ffd4e1,var(--paper) 38%)}
+.winnerCup{width:clamp(78px,13vh,125px);display:block;margin:-6px auto 6px}
+.winnerCup+.badge{background:var(--ink);color:white}
+@media(prefers-reduced-motion:no-preference){
+ #gameTools>button:disabled .icon{animation:rotateRays 1.2s ease-out}
+ .brand:before,.brand:after{animation:accent 4.8s ease-in-out infinite}
+ .brand span+span{animation:nudge 4.8s ease-in-out infinite}
+ .voice i{animation-name:talk;animation-duration:1.16s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+ .gearPreview .avatar{animation:tryOn .75s ease-out}
+ .gearPreview .gear-head,.starter .gear-head,.culprit .gear-head{animation:nudge 3.8s ease-in-out infinite;transform-origin:50% 90%}
+ .secret.revealed{animation:unfold .64s ease-out}
+ .spotlight{position:relative}
+ .spotlight:after{content:'';position:absolute;inset:0;border-radius:14px;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#fff8 47%,#fff3 49%,transparent 54%);background-size:320% 100%;animation:shine 1.5s .28s both}
+ .handoff .icon{animation:arrowNudge 2.7s ease-in-out infinite}
+ .winnerCup{animation:bob 3s ease-in-out infinite}
+ .winnerCup path:last-child,.reaction span:before,.reaction span:after{animation:glint 1.8s ease-in-out infinite}
+ .reaction span:after{animation-delay:-.7s}
+ #emojiTray:not([hidden]){animation:trayIn .43s ease-out;transform-origin:center bottom}
+ dialog[open]{animation:trayIn .38s ease-out}
+}
+@keyframes accent{0%,75%,100%{scale:1}85%,94%{scale:1.18}90%{scale:.95}}
+@keyframes nudge{0%,73%,100%{rotate:0deg}82%{rotate:4deg}90%{rotate:-3deg}}
+@keyframes talk{0%,100%{scale:1 .38}50%{scale:1 1}}
+@keyframes tryOn{0%{scale:.9;rotate:-7deg}50%{scale:1.06;rotate:4deg}100%{scale:1;rotate:0deg}}
+@keyframes unfold{from{transform:perspective(550px) rotateX(-62deg)}64%{transform:perspective(550px) rotateX(7deg)}to{transform:none}}
+@keyframes shine{from{background-position:100%}to{background-position:0}}
+@keyframes arrowNudge{0%,65%,100%{translate:0}80%{translate:5px}}
+@keyframes glint{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes trayIn{from{opacity:0;translate:0 12px;scale:.94}70%{opacity:1;scale:1.016}to{translate:0;scale:1}}

@@ -697,3 +697,266 @@ test('Reject malformed JPEG restart intervals and unexpected scan markers',()=>{
     assert.throws(()=>play(game.players[0],'avatar',{avatar:photo.toString('base64')}),/Invalid avatar/);
   }
 });
+
+test('Balanced roles use private history, preserve a chance of repeats and ignore redeals',()=>{
+  const {game,host,play}=room(6);
+  assert.equal(game.view(null,true).balanced,true);
+  assert.throws(()=>play(game.players[1],'balanced',{balanced:false}));
+  assert.throws(()=>host('balanced',{balanced:'yes'}));
+  host('start');
+  const previous=game.players.find(p=>p.id===game.impostor);
+  const others=game.players.filter(p=>p!==previous);
+  assert.ok(game.roleWeight(previous)>0 && game.roleWeight(previous)<game.roleWeight(others[0]));
+  const history=game.players.map(p=>p.history);
+  assert.ok(!JSON.stringify(game.view(null,true)).includes('history'));
+  confirmAll(game);
+  host('redeal');
+  assert.deepEqual(game.players.map(p=>p.history),history);
+  assert.throws(()=>host('balanced',{balanced:false}));
+  host('lobby');
+  host('devOn');
+  host('start');
+  host('devOff');
+  assert.deepEqual(game.players.map(p=>p.history),history);
+  play(game.players[0],'balanced',{balanced:false});
+  assert.ok(game.players.every(p=>game.roleWeight(p)===100));
+});
+
+test('Double Impostor requires five players and protects both identities through a redeal',()=>{
+  const {game,host,play}=room(4);
+  const [phone,other]=game.players;
+  assert.throws(()=>play(other,'mode',{mode:'Double Impostor'}));
+  play(phone,'mode',{mode:'Double Impostor'});
+  assert.equal(game.view(null,true).minimum,5);
+  assert.throws(()=>host('start'),/five players/);
+  play({token:'extra'},'join',{name:'Extra'});
+  for(const teamKnown of [true,false]){
+    play(phone,'teamKnown',{teamKnown});
+    host('start');
+    const team=game.impostors;
+    assert.equal(new Set(team).size,2);
+    const board=game.view(null,true);
+    for(const key of ['impostors','partner','impostor','bluff','teammate','word']) assert.ok(!(key in board));
+    for(const p of game.players){
+      const card=game.view(p.token,false);
+      assert.equal(card.teammate,teamKnown && team.includes(p.id)?team.find(id=>id!==p.id):undefined);
+      assert.equal(!!card.bluff,team.includes(p.id));
+      assert.equal(card.word,team.includes(p.id)?undefined:game.words[0]);
+      assert.equal(card.impostors,undefined);
+      if (card.bluff) assert.throws(()=>play(p,'reject'));
+    }
+    confirmAll(game);
+    host('redeal');
+    assert.deepEqual(game.impostors,team);
+    host('lobby');
+  }
+});
+
+test('Double Impostor reveals only an eliminated player and ends on capture or parity',()=>{
+  for(const outcome of ['capture','parity','last pair']){
+    const {game,host,play}=room(5);
+    host('mode',{mode:'Double Impostor'});
+    host('start');
+    confirmAll(game);
+    const spies=game.players.filter(p=>game.impostors.includes(p.id));
+    const group=game.players.filter(p=>!spies.includes(p));
+    const voteOut=target=>{
+      while(game.phase==='clues')host('skipSpeaker');
+      play(game.active.find(p=>p!==target),'vote',{id:target.id});
+      host('close');
+    };
+    if(outcome==='parity') voteOut(group[0]);
+    else {
+      voteOut(spies[0]);
+      const board=game.view(null,true);
+      assert.equal(board.phase,'result');
+      assert.deepEqual(board.caught,[spies[0].id]);
+      assert.equal(board.impostors,undefined);
+      assert.equal(board.eliminated.impostor,true);
+      host('next');
+      if(outcome==='capture') voteOut(spies[1]);
+      else {
+        voteOut(group[0]);
+        host('next');
+        voteOut(group[1]);
+      }
+    }
+    const final=game.view(null,true);
+    assert.equal(final.phase,'end');
+    assert.equal(final.winner,outcome==='capture'?'Group':'Impostor');
+    assert.deepEqual(final.impostors,game.impostors);
+    assert.equal(final.score[final.winner],1);
+  }
+});
+
+test('Undercover gives identical card controls and only one word per player in both languages',()=>{
+  for(const wordLang of ['en','lt']){
+    const {game,host,play}=room(5);
+    host('wordLang',{wordLang});
+    host('mode',{mode:'Undercover'});
+    host('start');
+    const spy=game.players.find(p=>p.id===game.impostor);
+    const first=game.words.slice();
+    play(spy,'reject');
+    assert.equal(game.impostor,spy.id);
+    assert.ok(game.words.every(word=>!first.includes(word)));
+    assert.equal(new Set(game.words).size,2);
+    for(const p of game.players){
+      const card=game.view(p.token,false);
+      assert.equal(card.word,game.words[p===spy?1:0]);
+      assert.ok(card.otherWord);
+      for(const field of ['impostor','bluff','teammate','words','otherWords']) assert.ok(!(field in card));
+    }
+    confirmAll(game);
+    assert.equal(game.view(spy.token,false).word,game.words[1]);
+    assert.equal(game.view(null,true).words,undefined);
+    game.eliminate(spy.id);
+    const end=game.view(null,true);
+    assert.equal(end.winner,'Group');
+    assert.deepEqual(end.words,game.words);
+    assert.equal(end.otherWords.length,2);
+  }
+});
+
+test('Chaos shares one twist per clue round, including extra clues, without changing cards',()=>{
+  const {game,host,play}=room(4);
+  host('mode',{mode:'Chaos'});
+  host('start');
+  confirmAll(game);
+  const [a,b,c,d]=game.players;
+  const deal=game.deal;
+  let previous;
+  for(let n=0;n<3;n++){
+    const twist=game.view(null,true).twist;
+    assert.ok(twist && twist!==previous);
+    for(const p of game.players){
+      assert.equal(game.view(p.token,false).twist,twist);
+      host('skipSpeaker');
+    }
+    previous=twist;
+  }
+  assert.equal(game.view(null,true).twist,undefined);
+  for(const [p,target] of [[a,b],[b,a],[c,b],[d,a]]) play(p,'vote',{id:target.id});
+  host('open');
+  play(c,'vote',{id:a.id});
+  play(d,'vote',{id:b.id});
+  host('open');
+  assert.notEqual(game.view(null,true).twist,previous);
+  assert.equal(game.order.length,2);
+  assert.equal(game.deal,deal);
+});
+
+test('Multiple word packs form a deduplicated deck and reject invalid selections',()=>{
+  const {game,host,play}=room(3);
+  const [phone,guest]=game.players;
+  for (const pack of [[],['Food','Food'],['Mixed bag','Food'],['Things',5],['toString'],['Bad']])
+    assert.throws(()=>host('pack',{pack}));
+  const pack=['Characters','Party mix'];
+  assert.throws(()=>play(guest,'pack',{pack}));
+  play(phone,'pack',{pack});
+  assert.deepEqual(game.view(null,true).selectedPacks,pack);
+  const allowed=new Set(pack.flatMap(k=>groupedPacks[k].flatMap(g=>g.pairs.map(row=>row[0]))));
+  while(allowed.size){
+    host('start');
+    assert.ok(allowed.delete(game.lastPair[0]));
+    assert.equal(game.view(phone.token,false).selectedPacks,undefined);
+    host('lobby');
+  }
+  host('pack',{pack:'Mixed bag'});
+  assert.deepEqual(game.selectedPacks,['Mixed bag']);
+});
+
+test('Accessories work on photos and presets without changing the game revision',()=>{
+  const {game,play}=room(2);
+  const [a,b]=game.players;
+  const revision=game.revision;
+  const photo=readFileSync(__dirname+'/fixtures/webkit-solid.jpg','base64');
+  play(a,'avatar',{avatar:photo,accessory:'cap'});
+  const photoId=a.photoId;
+  play(a,'avatar',{accessory:'crown'});
+  assert.equal(a.photoId,photoId);
+  assert.equal(game.view(b.token,false).players[0].accessory,'crown');
+  assert.throws(()=>play(a,'avatar',{avatar:2,accessory:'<img>'}));
+  assert.equal(a.photoId,photoId);
+  play(a,'avatar',{avatar:4,accessory:'none'});
+  assert.equal(a.photoId,undefined);
+  assert.equal(game.revision,revision);
+  play({token:'new'},'join',{name:'New',avatar:2,accessory:'bow'});
+  assert.equal(game.players.at(-1).accessory,'bow');
+});
+
+test('Emoji reactions are temporary, limited and independent of votes and revisions',()=>{
+  const {game,host,play}=room(3);
+  host('start');
+  confirmAll(game);
+  const [a,b,c]=game.players;
+  const revision=game.revision;
+  assert.throws(()=>host('react',{emoji:'😂'}));
+  assert.throws(()=>play({token:'visitor'},'react',{emoji:'😂'}));
+  assert.throws(()=>play(b,'react',{emoji:'<script>'}));
+  play(b,'react',{emoji:'👏',id:a.id});
+  play(b,'react',{emoji:'😱'});
+  play(c,'react',{emoji:'🧐'});
+  const events=[{seq:1,emoji:'👏',player:b.id},{seq:2,emoji:'🧐',player:c.id}];
+  assert.deepEqual(game.view(null,true).reactions,events);
+  for (const p of [a,b,c]) assert.deepEqual(game.view(p.token,false).reactions,events);
+  assert.equal(game.view('visitor',false).reactions,undefined);
+  assert.equal(game.revision,revision);
+  game.reactions[0].at-=5100;
+  assert.deepEqual(game.view(b.token,false).reactions,events.slice(1));
+  game.reactions[1].at-=5100;
+  assert.deepEqual(game.view(null,true).reactions,[]);
+});
+
+test('All 48 accessory designs work individually and alongside other slots',()=>{
+  const wardrobe=require('../public/accessories.js');
+  const {game,play}=room(2);
+  const [player,observer]=game.players;
+  const revision=game.revision;
+  const items=Object.entries(wardrobe.items);
+  assert.equal(items.length,48);
+  const outfit={head:'crown',eyes:'shades',face:'moustache',neck:'bow'};
+  for (const [id,{slot}] of items) {
+    play(player,'avatar',{accessory:id});
+    assert.equal(player.accessory,id);
+    const combined={...outfit,[slot]:id};
+    const accessory=wardrobe.encode(combined);
+    assert.deepEqual(wardrobe.decode(accessory),combined);
+    play(player,'avatar',{accessory});
+    for (const view of [game.view(null,true),game.view(observer.token,false)]) {
+      assert.equal(view.players[0].accessory,accessory);
+    }
+  }
+  assert.equal(game.revision,revision);
+});
+
+test('Layered accessories survive a photo rejoin and can be removed independently',()=>{
+  const {game,play}=room(1);
+  const [a]=game.players;
+  const photo=readFileSync(__dirname+'/fixtures/webkit-solid.jpg','base64');
+  const outfit='cowboy+hearts+whiskers+medal';
+  play(a,'avatar',{avatar:photo,accessory:outfit});
+  play(a,'leave');
+  play(a,'join',{name:a.name,avatar:photo,accessory:outfit});
+  const player=game.players[0];
+  const photoId=player.photoId;
+  assert.ok(photoId);
+  assert.equal(player.accessory,outfit);
+  play(a,'avatar',{accessory:'cowboy+whiskers+medal'});
+  assert.equal(player.accessory,'cowboy+whiskers+medal');
+  play(a,'avatar',{accessory:'none'});
+  assert.equal(player.accessory,'none');
+  assert.equal(player.photoId,photoId);
+});
+
+test('Duplicate slots and unknown or malformed outfits cannot change a profile or create one',()=>{
+  const {game,play}=room(1);
+  const [p]=game.players;
+  play(p,'avatar',{avatar:3,accessory:'crown+shades'});
+  const before=game.view(null,true);
+  for (const accessory of ['crown+cap','cap+cap','shades+hearts','bow+none','bow+','+bow','','__proto__','toString','<svg>','x'.repeat(65),null,1,{},['bow']]){
+    assert.throws(()=>play(p,'avatar',{avatar:12,accessory}));
+    assert.throws(()=>play({token:'other'},'join',{name:'Other',accessory}));
+    assert.deepEqual(game.view(null,true),before);
+  }
+});

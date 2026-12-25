@@ -16,7 +16,7 @@ function scheduleBot() {
   botTimer = null;
   if (!pending) return;
   scheduledRevision = game.revision;
-  const delay = game.phase==='guess' ? 3500 : game.phase==='vote' ? 950 : 1800;
+  const delay = game.phase==='guess' ? 8500 : game.phase==='vote' ? 950 : 1800;
   botTimer = setTimeout(()=>{
     botTimer = null;
     if (!game.paused && scheduledRevision===game.revision && game.pendingBot()) game.stepBot();
@@ -32,7 +32,7 @@ const addresses = Object.entries(os.networkInterfaces())
   .sort((a,b)=>b.score-a.score).map(x=>x.ip);
 const urls = (addresses.length ? addresses : ['127.0.0.1']).map(ip=>'http://'+ip+':'+port);
 const allowed = new Set(['localhost', '127.0.0.1',...addresses].map(ip=>ip+':'+port));
-const types = {'.css':'text/css','.js':'text/javascript','.html':'text/html','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const types = {'.mp4':'video/mp4','.css':'text/css','.js':'text/javascript','.html':'text/html','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const assets = new Map(fs.readdirSync(path.join(__dirname,'public')).filter(f=>types[path.extname(f)])
   .map(f=>['/'+f,[types[path.extname(f)],fs.readFileSync(path.join(__dirname,'public',f))]]));
 function qrSvg(url) {
@@ -64,6 +64,16 @@ const server = http.createServer(async (req, res) => {
     if (url === '/host' || url === '/' || url === '/play') {
       if (!token && !host) res.setHeader('Set-Cookie','oddword='+randomUUID()+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400');
       return send(200,...assets.get('/index.html'));
+    }
+    // Mobile video players may probe the silent wake fallback with a byte range.
+    if (url==='/awake.mp4' && req.headers.range) {
+      const [type,video]=assets.get(url);
+      const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
+      const start=Number(range?.[1]), end=Math.min(Number(range?.[2] || video.length-1),video.length-1);
+      if (!range || start>end) return send(416,type,'');
+      res.setHeader('Accept-Ranges','bytes');
+      res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+video.length);
+      return send(206,type,video.subarray(start,end+1));
     }
     if (assets.has(url) && url!=='/index.html') return send(200,...assets.get(url));
     if (url.startsWith('/avatar/')) {
