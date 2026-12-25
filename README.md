@@ -39,7 +39,7 @@ Press **Ctrl+C** in the terminal to close the room. To use a different port, set
 | Game modes | Choose Classic, Double Impostor, Undercover or Chaos. |
 | Room theme | Set Classic, Christmas, Halloween, Summer, Outer space or Spring on every screen. |
 | Impostor selection | Balanced favors players who have had fewer turns as impostor. Random gives everyone the same odds. |
-| Before each vote | Select 1–10 clue rounds. The default is 3. |
+| Opening rounds | Select 1–10 clue rounds. The default is 3. After an innocent player is voted out, each remaining player gives one clue before the next vote for the rest of the game. |
 | Word packs | Select one or more categories, then tap **Use selected packs**. Mixed bag includes all ten categories. |
 | Room language | Choose English or Lithuanian for everyone's cards. |
 

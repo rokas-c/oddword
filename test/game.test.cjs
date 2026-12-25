@@ -214,7 +214,9 @@ test('Only the host can choose 1–10 rounds, and only before dealing',()=>{
     assert.throws(()=>host('clueRounds',{clueRounds:2}));
     confirmAll(game);
     for (const n of [4,3]) {
-      for(let i=0;i<clueRounds*n;i++){
+      const rounds=n===4?clueRounds:1;
+      assert.equal(game.view(null,true).clueRounds,rounds);
+      for(let i=0;i<rounds*n;i++){
         const view=game.view(null,true);
         assert.equal(view.phase,'clues');
         assert.equal(view.clueRound,1+Math.floor(i/n));
@@ -224,7 +226,10 @@ test('Only the host can choose 1–10 rounds, and only before dealing',()=>{
       const target=game.active.find(p=>p.id!==game.impostor);
       play(game.active.find(p=>p!==target),'vote',{id:target.id});
       host('close');
-      if(n===4) host('next');
+      if(n===4) {
+        assert.equal(game.view(target.token,false).clueRounds,1);
+        host('next');
+      }
     }
     host('start');
     assert.equal(game.view(null,true).clueRounds,clueRounds);
@@ -514,7 +519,7 @@ for (const [initial,remaining] of [[2,2],[3,3],[3,2]]) test('Only remaining lead
   assert.equal(game.tally.length,remaining);
   assert.throws(()=>host('open'));
   host('next');
-  assert.equal(game.view(null,true).clueRounds,3);
+  assert.equal(game.view(null,true).clueRounds,1);
   assert.equal(game.order.length,5);
   assert.ok(!game.order.includes(a.id));
   assert.deepEqual(game.tied,[]);
@@ -773,6 +778,7 @@ test('Double Impostor reveals only an eliminated player and ends on capture or p
       assert.deepEqual(board.caught,[spies[0].id]);
       assert.equal(board.impostors,undefined);
       assert.equal(board.eliminated.impostor,true);
+      assert.equal(board.clueRounds,3);
       host('next');
       if(outcome==='capture') voteOut(spies[1]);
       else {
@@ -981,4 +987,29 @@ test('Room scenery follows the host, persists across games and never changes a p
   assert.deepEqual(game.view(guest.token,false),before);
   host('lobby');
   assert.equal(game.view(guest.token,false).scenery,'winter');
+});
+
+test('Seven players get one clue each after every innocent elimination, then reset on replay',()=>{
+  const {game,host,play}=room(7);
+  host('start');
+  confirmAll(game);
+  for (let n=7;n>=3;n--) {
+    const rounds=n===7?3:1;
+    assert.equal(game.view(null,true).clueRounds,rounds);
+    assert.equal(game.view(game.active[0].token,false).clueRounds,rounds);
+    for(let i=0;i<rounds*n;i++) host('skipSpeaker');
+    assert.equal(game.phase,'vote');
+    const target=game.active.find(p=>p.id!==game.impostor);
+    for (const voter of game.active) {
+      const id=voter===target?game.impostor:target.id;
+      play(voter,'vote',{id});
+    }
+    if(n>3) {
+      assert.equal(game.view(null,true).clueRounds,1);
+      host('next');
+    }
+  }
+  assert.equal(game.phase,'end');
+  host('start');
+  assert.equal(game.view(null,true).clueRounds,3);
 });

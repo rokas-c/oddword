@@ -142,7 +142,7 @@ function help() {
     '<p>'+role+'</p><ol>'+steps.map(([title,text],i)=>'<li><strong>'+title+'</strong>'+text+
     (i===1 && mode!=='Chaos'?'<div class="example">'+t('Example: Your card says “Sea”. You could say “waves”. Someone else might say “salt”.')+'</div>':'')+'</li>').join('')+
     '</ol><details><summary>'+t('What happens after the vote?')+'</summary><p>'+ending+'</p><p>'+
-    t('If the game continues, keep your cards. Only players still in the game who are outside the tie can vote in a runoff. If the runoff ties, only those still tied give another clue each. If everyone ties, each player gives one more clue before a fresh vote.')+
+    t('If the game continues, keep your cards. After an innocent player is voted out, play just one round before each new vote. Only players still in the game who are outside the tie can vote in a runoff. If the runoff ties, only those still tied give another clue each. If everyone ties, each player gives one more clue before a fresh vote.')+
     '</p></details>'+btn('dismiss',t('Got it')),'guide');
   dialog.scrollTop=0;
 }
@@ -154,7 +154,7 @@ function chooseSetting(kind) {
   if (kind==='clueRounds') {
     const options=Array.from({length:state.maxClueRounds},(_,i)=>
       '<button data-act="roundCount" data-count="'+(i+1)+'" aria-pressed="'+(state.clueRounds===i+1)+'">'+(i+1)+'</button>');
-    modal('<h2>'+t('Rounds before voting')+'</h2><p>'+t('Each player gives one clue per round. Voting starts after the last round.')+'</p><div class="roundChoices">'+options.join('')+'</div>');
+    modal('<h2>'+t('Rounds before voting')+'</h2><p>'+t('Each player gives one clue per round. After an innocent player is voted out, each new vote takes just one round.')+'</p><div class="roundChoices">'+options.join('')+'</div>');
     dialog.querySelector('[aria-pressed=true]').focus();
     return;
   }
@@ -283,7 +283,7 @@ function scoreboard() {
 function lobby() {
   const {players,max} = state, n=players.length;
   const need=n<state.minimum ? (n===state.minimum-1?t('1 more player needed'):t('Players needed')+' · '+(state.minimum-n)) : t('Everyone in?');
-  const selector = '<div class="settings">'+picker('mode',t('Mode'),'eye')+picker('clueRounds',t('Before each vote'),'rounds')+picker('pack',t('Word packs'),'pack')+picker('wordLang',t('Room language'),'globe')+sceneryButton()+'</div>';
+  const selector = '<div class="settings">'+picker('mode',t('Mode'),'eye')+picker('clueRounds',t('Opening rounds'),'rounds')+picker('pack',t('Word packs'),'pack')+picker('wordLang',t('Room language'),'globe')+sceneryButton()+'</div>';
   const tabs='<div class="roomTabs"><button data-act="room" aria-pressed="'+!modeTab+'">'+icon('users')+t('Room')+'</button>'+
     '<button data-act="mode" aria-pressed="'+modeTab+'">'+icon('eye')+t('Game modes')+'</button></div>';
   const room='<div class="roomTitle"><h2>'+(host?t('Players'):t('You’re the host'))+'</h2><span class="badge">'+n+' / '+max+'</span></div>'+
@@ -432,7 +432,7 @@ function render() {
     let html;
     const guide=btn('help',icon('help')+t('How to play'),'learn');
     if (!host && !state.me) html=join()+(isLobby?guide:'');
-    else if (isLobby) html=avatar(who(state.me))+`<h2>${t('You’re in!')}</h2><span class="badge">`+modeLabel(state.mode)+' · '+wordLanguage(language)+`</span><p>${t('Before each vote')} · ${roundCount(state.clueRounds)}</p><p>${t('Waiting for the host to start.')}</p>`+guide+roster(state.players,'lobby')+playerActions();
+    else if (isLobby) html=avatar(who(state.me))+`<h2>${t('You’re in!')}</h2><span class="badge">`+modeLabel(state.mode)+' · '+wordLanguage(language)+`</span><p>${t('Opening rounds')} · ${roundCount(state.clueRounds)}</p><p>${t('Waiting for the host to start.')}</p>`+guide+roster(state.players,'lobby')+playerActions();
     else html=playing()+ghostGallery();
     box.innerHTML='<section class="card single">'+html+(isLobby && state.me ? scoreboard() : '')+'</section>';
   }
