@@ -18,7 +18,7 @@ copy('../lib/pictures','pictures');
 for(const f of fs.readdirSync('../lib').filter(f=>f.endsWith('-LICENSE.txt')))copy('../lib/'+f,f);
 copy('config.xml','config.xml');
 copy('../windows/icon.png','icon.png');
-copy('remote.js','remote.js');
+write('remote.js',read('updates.js')+'\n'+read('remote.js'));
 copy('tv.css','tv.css');
 const origin='http://127.0.0.1:3220';
 const host=origin+'/host/'+key;
@@ -29,7 +29,7 @@ write('index.html',read('../public/index.html')
   .replace('<title>', '<script src="$WEBAPIS/webapis/webapis.js"></script><script defer src="boot.js"></script><title>')
   .replace('<script src="public/app.js" defer></script>','<link rel="stylesheet" href="tv.css"><script defer src="host.js"></script><script defer src="remote.js"></script>')
   .replace('<body>','<body><aside id="boot"><img src="icon.png" alt=""><b>ODDWORD</b><span id="bootStatus">Kuriamas kambarys…</span></aside>')
-  .replace('<dialog>', '<footer id="tvFooter"><span id="tvVersion">v'+version+'</span><span id="hints"></span></footer><dialog>'));
+  .replace('<dialog>', '<footer id="tvFooter"><button id="tvUpdates" aria-haspopup="dialog"><span id="tvVersion">v'+version+'</span><span id="tvStatus" aria-live="polite"></span></button><span id="hints"></span></footer><dialog>'));
 write('style.css',read('../public/style.css').replaceAll("url('/","url('public/"));
 // Keep phone assets byte-identical. Only the TV loads these fast paths.
 function adapt(source,find,to){

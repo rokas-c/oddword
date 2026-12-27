@@ -6,12 +6,55 @@ const http=require('node:http');
 const {once}=require('node:events');
 const {createRequire}=require('node:module');
 const path=require('node:path');
+const vm=require('node:vm');
 
 test('TV footer displays the installed widget version',()=>{
   const {version}=require('./package.json');
   const build=file=>fs.readFileSync(path.join(__dirname,'build',file),'utf8');
   assert.equal(build('config.xml').match(/<widget\b[^>]*\bversion="([^"]+)"/)[1],version);
   assert.ok(build('index.html').includes('<span id="tvVersion">v'+version+'</span>'));
+});
+
+test('TV checks for stable WGT updates without blocking startup or confusing errors with current',async()=>{
+  const source=fs.readFileSync(path.join(__dirname,'updates.js'),'utf8');
+  const button={dataset:{},addEventListener(){}},status={};
+  const cache=new Map();
+  let request,delay,run,calls=0;
+  const load=()=>vm.runInNewContext(source+'\ntvUpdates.ready();',{
+    $:id=>({'#tvUpdates':button,'#tvStatus':status,'#tvVersion':{textContent:'v1.9.9'}}[id]),
+    language:'en',dialog:{open:false},document:{hidden:false,addEventListener(){}},
+    localStorage:{getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)},
+    setTimeout(fn,ms){run=fn;delay=ms},clearTimeout(){},
+    tvRoom:{latestRelease(){calls++;return request()}}
+  });
+  const release=v=>({tag_name:'v'+v,draft:false,prerelease:false,
+    assets:[{name:'Oddword-Samsung-TV-'+v+'.wgt',state:'uploaded'}]});
+  async function check(data,expected){
+    cache.clear();
+    request=()=>data;
+    load();
+    assert.equal(delay,0);
+    await run();
+    assert.equal(button.dataset.status,expected);
+  }
+  await check(release('1.10.0'),'available');
+  assert.equal(calls,1);
+  assert.match(status.textContent,/v1\.10\.0/);
+  load();
+  assert.ok(delay>7100000 && delay<=7200000);
+  assert.equal(calls,1);
+  await check(release('1.9.9'),'current');
+  await check(release('1.9.8'),'current');
+  await check({...release('2.0.0'),prerelease:true},'unknown');
+  await check({...release('2.0.0'),draft:true},'unknown');
+  await check({...release('2.0.0'),assets:[{name:'Mac.zip',state:'uploaded'}]},'unknown');
+  await check({...release('2.0.0'),tag_name:'v2.0.1'},'unknown');
+  await check({...release('2.0.0'),tag_name:'v2.0.0-beta'},'unknown');
+  request=()=>{throw Error('offline')};
+  load();
+  await run();
+  assert.equal(button.dataset.status,'unknown');
+  assert.ok(delay>590000 && delay<=600000);
 });
 
 test('packaged TV service handles a private game and reconnects players',async t=>{

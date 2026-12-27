@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
-        id="https://github.com/rokas-c/oddword/tv" version="1.4.4" viewmodes="maximized">
+        id="https://github.com/rokas-c/oddword/tv" version="1.4.5" viewmodes="maximized">
   <name>Oddword</name>
   <icon src="icon.png"/>
   <content src="index.html"/>
@@ -8,8 +8,9 @@
   <feature name="http://tizen.org/feature/web.service"/>
   <tizen:application id="OddwordTV1.Game" package="OddwordTV1" required_version="8.0"/>
   <access origin="http://127.0.0.1:3220" subdomains="false"/>
+  <access origin="https://api.github.com" subdomains="false"/>
   <tizen:allow-mixed-content>true</tizen:allow-mixed-content>
-  <tizen:content-security-policy>default-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: http://127.0.0.1:3220; connect-src http://127.0.0.1:3220; object-src 'none'; base-uri 'none'</tizen:content-security-policy>
+  <tizen:content-security-policy>default-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: http://127.0.0.1:3220; connect-src http://127.0.0.1:3220 https://api.github.com/repos/rokas-c/oddword/releases/latest; object-src 'none'; base-uri 'none'</tizen:content-security-policy>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>

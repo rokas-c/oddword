@@ -4,6 +4,14 @@ Open **Oddword** on the TV and leave it in the foreground. Scan the on-screen QR
 
 Use the remote arrows to move, OK to select and Back to dismiss a dialog or leave a menu. From the room, Back asks before ending the game. Select the QR code to enlarge it. The first phone also has room controls. Rooms live in memory. Exit ends the room, and a service without a host screen times out after two minutes.
 
+## Checking for updates
+
+Highlight the QR code and press Down, then OK to open the version badge in the bottom-left corner. You can also reach the badge by pressing Down from the last control. Green means the installed version is current. Amber shows the newer version. Use **Check again** to refresh the result.
+
+Finish your game before updating. In Apps2Samsung on a phone or computer, select the TV and open **On the TV → Oddword → Update**. A new release may take time to reach the catalog.
+
+After the room opens, the TV checks the latest public GitHub release for a matching Samsung TV package. It caches the result for two hours and retries after ten minutes if the check fails. The request sends no player or room data. Play works offline over local Wi-Fi. Updates are installed through Apps2Samsung.
+
 ## Build and install
 
 Run `npm ci`, `npm run build` and `npm test` inside this directory on a Mac with Node.js 20+ and the zip utility. The build reuses the parent project's game rules, web UI and local pictures. It writes an unsigned WGT beside the project directory. Install the WGT as a local file in Apps2Samsung. Select the intended TV in Developer Mode and use Partner signing for the TV service. Keep the existing app ID for updates.

@@ -4,6 +4,16 @@
 const tvRoom=(()=>{
   const endpoint='WIDGET_ENDPOINT';
   const baseFetch=window.fetch.bind(window);
+  // Keep the game fetch wrapper local. Only this fixed, anonymous request
+  // leaves the TV, with no widget URL, room data or account credentials.
+  async function latestRelease(){
+    const r=await baseFetch('https://api.github.com/repos/rokas-c/oddword/releases/latest',{
+      credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',
+      signal:AbortSignal.timeout(6000)
+    });
+    if(!r.ok)throw Error('Release check failed');
+    return r.json();
+  }
   const splash=document.getElementById('boot');
   const status=document.getElementById('bootStatus');
   let lastStart=0,ip='',problem='',lastFrame=0;
@@ -79,5 +89,5 @@ const tvRoom=(()=>{
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){detectNetwork();if(!lastFrame)launch()}});
   launch();
-  return {ready,exit,launch,watch};
+  return {ready,exit,launch,watch,latestRelease};
 })();

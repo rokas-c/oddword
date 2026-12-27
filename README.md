@@ -8,13 +8,13 @@ A social deduction game for people in the same room. Host on a Samsung TV, Windo
 
 ## Download and play
 
-[Oddword v1.4.4](https://github.com/rokas-c/oddword/releases/tag/v1.4.4) includes all three host apps. Choose one download for the device that will run your room.
+[Oddword v1.4.5](https://github.com/rokas-c/oddword/releases/tag/v1.4.5) includes all three host apps. Choose one download for the device that will run your room.
 
 | Device | Download |
 | --- | --- |
-| Samsung TV, Tizen 8 or later | [Samsung TV package](https://github.com/rokas-c/oddword/releases/download/v1.4.4/Oddword-Samsung-TV-1.4.4.wgt) |
-| Mac with Apple silicon, macOS 13 or later | [Mac ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.4/Oddword-v1.4.4-macOS-arm64.zip) |
-| Windows 10 or 11, x64 | [Windows ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.4/Oddword-v1.4.4-Windows-x64.zip) |
+| Samsung TV, Tizen 8 or later | [Samsung TV package](https://github.com/rokas-c/oddword/releases/download/v1.4.5/Oddword-Samsung-TV-1.4.5.wgt) |
+| Mac with Apple silicon, macOS 13 or later | [Mac ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.5/Oddword-v1.4.5-macOS-arm64.zip) |
+| Windows 10 or 11, x64 | [Windows ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.5/Oddword-v1.4.5-Windows-x64.zip) |
 
 ### Samsung TV
 
@@ -25,6 +25,8 @@ The TV hosts the room itself. Players only need a phone browser and the same Wi-
 3. Use the remote arrows to move, OK to select and Back to return. The first player can also change settings from their phone. Check the bottom-left corner for the installed version.
 
 The app targets Tizen 8 or later and has been tested on Tizen 10. See the [TV guide](tv/README.md) for build and installation details.
+
+**TV updates** — Highlight the QR code, then press Down and OK to check for updates. The version badge turns amber when a newer TV package is available. Finish your game before installing the update through Apps2Samsung. See [Checking for updates](tv/README.md#checking-for-updates) for details.
 
 ### Mac and Windows
 

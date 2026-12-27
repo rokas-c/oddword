@@ -3,6 +3,8 @@
   let last='',returnTo='',phase='',opened=false,lastBack=0;
   const lit=(lt,en)=>language==='lt'?lt:en;
   const keyOf=b=>b?.id||JSON.stringify(b?.dataset);
+  const updates=$('#tvUpdates');
+  let footerFrom;
   const visibility=new IntersectionObserver(entries=>{
     for(const entry of entries)entry.target.classList.toggle('offstage',!entry.isIntersecting);
   });
@@ -29,11 +31,14 @@
   document.fonts.ready.then(invalidate);
   function options(){
     const scope=dialog.open?dialog:document.querySelector('#playArea');
-    return [...scope.querySelectorAll('button:not(:disabled),input,select')].filter(b=>b.offsetWidth&&b.offsetHeight);
+    const items=[...scope.querySelectorAll('button:not(:disabled),input,select')].filter(b=>b.offsetWidth&&b.offsetHeight);
+    if(!dialog.open)items.push(updates);
+    return items;
   }
   function focus(b,rect){
     if(!b)return;
     b.focus({preventScroll:true});
+    if(b===updates)return;
     // A scroll request after focus forces style calculation even when the
     // item is fully visible. Reuse the pre-focus bounds on the normal grid.
     if(rect && !dialog.open && !b.closest('.roster') && rect.top>=20 &&
@@ -43,7 +48,7 @@
   function restore(){
     invalidate();
     if(!state)return;
-    if(document.querySelector('.room,.single'))tvRoom.ready();
+    if(document.querySelector('.room,.single')){tvRoom.ready();tvUpdates.ready()}
     const open=dialog.open,items=options();
     const lookup=k=>items.find(b=>keyOf(b)===k);
     const changed=phase!==state.phase;
@@ -55,7 +60,7 @@
     phase=state.phase;opened=open;
     const hint=lit('Valdyti','Move')+'   ·   OK  '+lit('Pasirinkti','Select')+'   ·   ↩  '+lit('Atgal','Back');
     if($('#hints').textContent!==hint)$('#hints').textContent=hint;
-    if(!items.includes(document.activeElement)||open&&!target?.matches(':focus')){
+    if(!items.includes(document.activeElement)||open&&!target?.matches(':focus')||changed&&document.activeElement===updates){
       const pick=sel=>items.find(b=>b.matches(sel));
       focus(target||pick('.roomTabs [aria-pressed=true]')||pick('[data-act=next],[data-act=open],[data-act=start]')||
         pick('.single button:not([data-act=lobby])')||pick('[data-act=help]')||items[0]);
@@ -87,6 +92,13 @@
     const from=document.activeElement;
     if(!positions)positions=new Map(options().map(b=>[b,b.getBoundingClientRect()]));
     if(!positions.has(from))return restore();
+    if(from===updates){
+      if(dy<0||dx>0){
+        const items=[...positions.keys()].filter(b=>b!==updates);
+        focus(items.find(b=>keyOf(b)===footerFrom)||items.at(-1));
+      }
+      return;
+    }
     if(from.tagName==='SELECT' && dx){
       from.selectedIndex=Math.max(0,Math.min(from.options.length-1,from.selectedIndex+dx));
       return;
@@ -94,7 +106,7 @@
     const a=positions.get(from);
     let best=Infinity,choice;
     for(const [b,r] of positions){
-      if(b===from)continue;
+      if(b===from||b===updates)continue;
       const x=r.left+r.width/2-a.left-a.width/2,y=r.top+r.height/2-a.top-a.height/2;
       const along=x*dx+y*dy,across=Math.abs(x*dy-y*dx);
       if(along<4)continue;
@@ -102,7 +114,12 @@
       const score=along+(overlap>0?across*.16:across*2+140);
       if(score<best){best=score;choice=b}
     }
-    if(choice)focus(choice,positions.get(choice));
+    // Keep the fixed footer out of the game's directional grid. Down from
+    // the QR code or the last control reaches it even on a scrolling screen.
+    if(!dialog.open && dy>0 && (!choice || from.matches('.qr'))){
+      footerFrom=keyOf(from);
+      focus(updates);
+    }else if(choice)focus(choice,positions.get(choice));
     else if(dy)(dialog.open?dialog:document.scrollingElement).scrollBy(0,dy*250);
   }
   function back(){
