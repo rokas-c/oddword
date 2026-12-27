@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="https://github.com/rokas-c/oddword/tv" version="1.4.3" viewmodes="maximized">
+  <name>Oddword</name>
+  <icon src="icon.png"/>
+  <content src="index.html"/>
+  <feature name="http://tizen.org/feature/screen.size.all"/>
+  <feature name="http://tizen.org/feature/web.service"/>
+  <tizen:application id="OddwordTV1.Game" package="OddwordTV1" required_version="8.0"/>
+  <access origin="http://127.0.0.1:3220" subdomains="false"/>
+  <tizen:allow-mixed-content>true</tizen:allow-mixed-content>
+  <tizen:content-security-policy>default-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: http://127.0.0.1:3220; connect-src http://127.0.0.1:3220; object-src 'none'; base-uri 'none'</tizen:content-security-policy>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:privilege name="http://developer.samsung.com/privilege/network.public"/>
+  <tizen:privilege name="http://tizen.org/privilege/filesystem.read"/>
+  <tizen:service id="OddwordTV1.Room" auto-restart="false" on-boot="false">
+    <tizen:content src="service/index.js"/>
+    <tizen:name>Oddword Room</tizen:name>
+    <tizen:description>Local game room for players on the same Wi-Fi</tizen:description>
+  </tizen:service>
+  <tizen:profile name="tv-samsung"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

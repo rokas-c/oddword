@@ -1,0 +1,60 @@
+#boot:not([hidden]){position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:24px;z-index:100;background:radial-gradient(#9250fa,#5525c1);color:white;font-size:26px}
+#boot img{width:135px}#boot b{font:94px Lilita;letter-spacing:-3px;text-shadow:0 6px var(--ink)}
+#boot span{font-size:23px}
+.host #gameTools,button[data-act=fullscreen],button[data-act=copy]{display:none!important}
+body.host{height:auto!important;min-height:100vh}
+body.host #playArea{overflow:visible!important;min-height:100vh;padding:0 0 64px}
+.host header{height:108px;padding:24px 5vw 0}
+.host .label{font-size:23px}
+.host nav{gap:16px}
+.host nav button,.host .languages button{font-size:20px;min-height:42px;min-width:50px}
+.host .tool{height:53px}
+.host main{width:82vw;max-width:1570px;padding:0 0 26px}
+.host main .brand{font-size:clamp(68px,9vh,104px);margin:-48px auto 28px}
+.host .lobby{grid-template-columns:37% 1fr;gap:36px}
+.host .ticket{padding:26px}
+.host .ticket h2{font-size:44px}
+.host .ticket p,.host .manual{font-size:20px}
+.host .address{font-size:32px}
+.host .qr{width:min(94%,40vh)}
+.host .room{padding:24px 30px}
+.host .room>:is(.tvRoom,.tvModes):not([hidden]){display:contents}
+.host .roomTabs button{font-size:22px;min-height:48px}
+.host .roomTitle{padding-bottom:10px}
+.host .roomTitle h2{font-size:30px}
+.host .empty{padding:8px 0 16px}
+.host .empty img{width:min(290px,25vh)}
+.host .settings{gap:11px}
+.host .settings button{font-size:20px}
+.host .settings small{font-size:16px}
+.host .settings .sceneryPicker{min-height:46px}
+.host .room .roster{max-height:23vh;padding:8px;margin:6px 0 0}
+.host .room .person{font-size:20px}
+.host .room .person button{min-width:34px}
+.host .single{max-width:800px;font-size:21px}
+.host p,.host .single p,.host .modeCards small,.host .room .explain{font-size:19px}
+.host .modeCards strong{font-size:25px}
+.host .single .roster{grid-template-columns:repeat(3,minmax(0,1fr))}
+.host .single .person{font-size:19px}
+.host .single .starter h2{font-size:42px}
+.host dialog:not(.bigQR){font-size:21px;width:min(78vw,720px);padding:40px}
+.host .tvExit .plain{margin:22px auto 0}
+.host :is(button,input,select){scroll-margin:20px 10px 88px}
+/* Changing positioning on every D-pad press rebuilds the layout tree. */
+.host :is(header,.lobby,dialog) :is(button,input,select):not(.dismiss){position:relative}
+.host :is(button,input,select):focus{outline:5px solid #1480ff;outline-offset:3px;box-shadow:0 0 0 3px white,0 0 0 10px #27124b;z-index:2}
+.host .single :is(button,input,select):focus{position:relative}
+.host .roomTabs,.host .languages,.host .distribution div{gap:14px}
+#tvFooter{position:fixed;bottom:0;left:0;right:0;height:65px;display:grid;place-items:center;white-space:pre;font-size:21px;letter-spacing:.3px;background:#351781;color:#fff;z-index:3;pointer-events:none}
+@media(max-height:900px){.host header{height:80px;padding-top:12px}.host main .brand{margin:-42px auto 18px;font-size:65px}.host .room{padding:15px 20px}.host .roomTabs button,.host .settings button,.host .ticket p,.host .manual{font-size:16px}.host .roomTabs button{min-height:34px}.host .empty img{width:135px}.host .empty{padding:1px 0 6px}.host .settings small{font-size:13px}.host .settings .picker{padding:5px}.host .ticket h2{font-size:30px}.host .roomTitle h2{font-size:24px}.host .room .primary{min-height:48px;font-size:21px}.host .room .roster{max-height:15vh}.host .label{font-size:18px}.host .tool{font-size:15px;height:40px}.host .languages button{font-size:16px;min-width:36px;min-height:30px}#tvFooter{height:44px;font-size:16px}}
+/* A rotating square only needs to cover the screen diagonal. */
+@supports(width:hypot(100vw,100vh)){
+  .host .rays{width:hypot(100vw,100vh);height:hypot(100vw,100vh)}
+}
+/* Keep the same timing and graphics, but avoid running individual eye and
+   accessory animations for roster entries clipped by their scroll box. */
+.host .roster .offstage .avatar,.host .roster .offstage .avatar *,
+.host .roster .offstage .avatar i:after{animation-play-state:paused!important}
+.host .reaction{will-change:transform,opacity}
+.host .room .roster{contain:layout paint}
+#tvVersion{position:absolute;left:3vw;top:50%;transform:translateY(-50%);color:#e1d8ff;font-size:.95em;font-variant-numeric:tabular-nums}

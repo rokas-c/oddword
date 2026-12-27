@@ -1,0 +1,24 @@
+# Oddword for Samsung TV
+
+Open **Oddword** on the TV and leave it in the foreground. Scan the on-screen QR code with a phone on the same trusted Wi-Fi. Each player opens the link in their browser. The TV hosts the room on TCP port 3220. No laptop or external server is required.
+
+Use the remote arrows to move, OK to select and Back to dismiss a dialog or leave a menu. From the room, Back asks before ending the game. Select the QR code to enlarge it. The first phone also has room controls. Rooms live in memory. Exit ends the room, and a service without a host screen times out after two minutes.
+
+## Build and install
+
+Run `npm ci`, `npm run build` and `npm test` inside this directory on a Mac with Node.js 20+ and the zip utility. The build reuses the parent project's game rules, web UI and local pictures. It writes an unsigned WGT beside the project directory. Install the WGT as a local file in Apps2Samsung. Select the intended TV in Developer Mode and use Partner signing for the TV service. Keep the existing app ID for updates.
+
+The target is Samsung Tizen 8 or later. Installation, the TV's lobby and QR load, phone join and reconnection were checked on a Tizen 10 QLED. Earlier TV versions have not been tested. Phones and the TV use local HTTP, so avoid public networks and do not forward the port to the internet.
+
+## TV performance checks
+
+The widget listens for changes from the room service over a loopback event stream. Notifications carry no game data. The widget refreshes the host view after a notification and every four seconds while connected. If streaming is unavailable, the widget checks once a second. The room's `/health` response reports whether the host is checking in, whether the screen rendered and whether the stream is connected.
+
+The TV build adapts the shared renderer and party effects while leaving the phone files unchanged. After editing the shared UI, rebuild and check these cases on the TV.
+
+- Switch repeatedly between Room and Game modes using OK and Back. Both panels stay mounted with only the active one visible. Check focus after returning from each settings dialog.
+- Change the mode, rounds and theme from the first phone while the TV shows the other tab. Check the selection, player minimum and Start button when switching back. The TV can also change settings directly, using the confirmed room view in the response.
+- Join enough players to scroll the lobby. Check that the QR code stays visible and avatar animations resume as each row scrolls into view.
+- Advance clues through a round boundary. Check the speaker, upcoming player, progress bar and spotlight.
+- Send a reaction during a vote. Check that the ballot animation finishes, vote counts advance and the remote keeps focus.
+- Finish the vote and check the reveal, including skipping with OK. Reopen the room after the victory animation.

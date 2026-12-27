@@ -1,6 +1,6 @@
 # Oddword
 
-A social deduction game for people in the same room. Host on Windows or macOS and join by phone. Trade clues, spot the odd player out and vote together.
+A social deduction game for people in the same room. Host on a Samsung TV, Windows PC or Mac and join by phone. Trade clues, spot the odd player out and vote together.
 
 **3–16 players** · **English and Lithuanian** · **4 game modes** · **No phone app required**
 
@@ -8,7 +8,19 @@ A social deduction game for people in the same room. Host on Windows or macOS an
 
 ## Download and play
 
-[Download the latest desktop release](https://github.com/rokas-c/oddword/releases/latest). Choose one archive and extract it completely. The host app contains everything needed to play.
+### Samsung TV
+
+[Download Oddword for Samsung TV](https://github.com/rokas-c/oddword/releases/download/v1.4.3/Oddword-Samsung-TV-1.4.3.wgt). The TV hosts the room itself. Players only need a phone browser and the same Wi-Fi network.
+
+1. In Apps2Samsung, select your TV in Developer Mode. Choose the downloaded WGT file and use Samsung Partner signing.
+2. Launch **Oddword** on the TV. Scan the QR code with each phone. Select the code with OK to enlarge it.
+3. Use the remote arrows to move, OK to select and Back to return. The first player can also change settings from their phone. Check the bottom-left corner for the installed version.
+
+The app targets Tizen 8 or later and has been tested on Tizen 10. See the [TV guide](tv/README.md) for build and installation details.
+
+### Mac and Windows
+
+[Download the desktop apps (v1.4.0)](https://github.com/rokas-c/oddword/releases/tag/v1.4.0). Choose one archive and extract it completely. The host app contains everything needed to play.
 
 | Computer | Start the room |
 | --- | --- |
@@ -23,15 +35,15 @@ Keep the desktop app open. Closing it ends the room. Phones join in their browse
 
 If a player returns to the same address with their original cookie they resume automatically. For a different phone or browser, tap **Rejoin game** on the new phone, show the six digits to the host and ask them to choose **Reconnect player**. The host selects the original name and enters the code within three minutes. The previous device loses access. Closing the room clears the game.
 
-Only the host computer or first player with host controls can change the word. Tap **Change word** while waiting for confirmations. All players get fresh cards with their roles and speaking order preserved.
+Only the host device or first player with host controls can change the word. Tap **Change word** while waiting for confirmations. All players get fresh cards with their roles and speaking order preserved.
 
 Private word cards include a bundled picture. Some clues use associated objects or places, especially for character names, movies and TV shows. Impostors without words receive no picture. Undercover players see a picture for their own word. Open **How to play → Picture credits** for the sources and licenses.
 
 ## Join and play
 
-1. Connect the phones and host computer to the same local network. Scan the QR code **on your host screen** or type the address beneath it. The screenshot above uses a demo code.
+1. Connect the phones and host device to the same local network. Scan the QR code **on your host screen** or type the address beneath it. The screenshot above uses a demo code.
 2. Enter a nickname on each phone. The host can join on a phone too. Tap **Change avatar** under your name to pick a face, upload a photo or take one. Mix and match accessories, adjust the crop if needed and tap **Save avatar**.
-3. Open **Game modes** on the host computer or the first phone to join. Pick a mode and return to **Room** to choose word packs and start the game. Double Impostor needs five players. Other modes need three.
+3. Open **Game modes** on the host device or the first phone to join. Pick a mode and return to **Room** to choose word packs and start the game. Double Impostor needs five players. Other modes need three.
 
 | Join the room | Give a clue | Vote on your phone |
 | :---: | :---: | :---: |
@@ -54,7 +66,7 @@ With four players and two rounds, everyone speaks twice and voting opens after t
 
 ## English and Lithuanian
 
-Oddword supports **Lithuanian** for menus, instructions, words and themes. The desktop apps start in Lithuanian. Select **LT** for Lithuanian menus or **EN** for English on each device. The browser remembers that choice. To play with Lithuanian cards, the host selects Lithuanian under **Room language** before starting. The card language is shared across the room, and Lithuanian guesses work without accents.
+Oddword supports **Lithuanian** for menus, instructions, words and themes. The TV and desktop apps start in Lithuanian. Select **LT** for Lithuanian menus or **EN** for English on each device. The browser remembers that choice. To play with Lithuanian cards, the host selects Lithuanian under **Room language** before starting. The card language is shared across the room, and Lithuanian guesses work without accents.
 
 Word pairs live in [words.en.json](lib/words.en.json), [words.json](lib/words.json) and [family.json](lib/family.json). Restart the server after editing them.
 
