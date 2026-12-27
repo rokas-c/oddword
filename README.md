@@ -8,9 +8,17 @@ A social deduction game for people in the same room. Host on a Samsung TV, Windo
 
 ## Download and play
 
+[Oddword v1.4.4](https://github.com/rokas-c/oddword/releases/tag/v1.4.4) includes all three host apps. Choose one download for the device that will run your room.
+
+| Device | Download |
+| --- | --- |
+| Samsung TV, Tizen 8 or later | [Samsung TV package](https://github.com/rokas-c/oddword/releases/download/v1.4.4/Oddword-Samsung-TV-1.4.4.wgt) |
+| Mac with Apple silicon, macOS 13 or later | [Mac ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.4/Oddword-v1.4.4-macOS-arm64.zip) |
+| Windows 10 or 11, x64 | [Windows ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.4/Oddword-v1.4.4-Windows-x64.zip) |
+
 ### Samsung TV
 
-[Download Oddword for Samsung TV](https://github.com/rokas-c/oddword/releases/download/v1.4.3/Oddword-Samsung-TV-1.4.3.wgt). The TV hosts the room itself. Players only need a phone browser and the same Wi-Fi network.
+The TV hosts the room itself. Players only need a phone browser and the same Wi-Fi network.
 
 1. In Apps2Samsung, select your TV in Developer Mode. Choose the downloaded WGT file and use Samsung Partner signing.
 2. Launch **Oddword** on the TV. Scan the QR code with each phone. Select the code with OK to enlarge it.
@@ -20,7 +28,7 @@ The app targets Tizen 8 or later and has been tested on Tizen 10. See the [TV gu
 
 ### Mac and Windows
 
-[Download the desktop apps (v1.4.0)](https://github.com/rokas-c/oddword/releases/tag/v1.4.0). Choose one archive and extract it completely. The host app contains everything needed to play.
+Extract the ZIP completely before opening the app. The host app contains everything needed to play.
 
 | Computer | Start the room |
 | --- | --- |
