@@ -8,7 +8,7 @@ trap 'rm -rf "$temp"' EXIT
 base="$temp/Oddword.app/Contents"
 game="$base/Resources/game"
 mkdir -p "$game" "$base/MacOS" "$base/Helpers" "$temp/Oddword.iconset"
-cp -R lib public package.json server.cjs README.md "$game/"
+cp -R lib public package.json server.cjs README.md LICENSE "$game/"
 cp mac/Info.plist "$base/"
 cp mac/Node-LICENSE.txt "$base/Resources/"
 swiftc -parse-as-library -target arm64-apple-macosx13.0 -O mac/Oddword.swift -o "$base/MacOS/Oddword"

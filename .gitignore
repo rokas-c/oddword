@@ -10,3 +10,5 @@ coverage/
 .idea/
 
 *.app/
+/dist/
+/tv/build/

@@ -142,6 +142,12 @@ To work from source, install Node.js 20 or newer. Run `npm test` to check the ga
 - Run `./mac/build.sh` on an Apple silicon Mac with Command Line Tools and a universal Node.js binary. The packaged runtime is Node.js 26.15.1.
 - Run `./windows/build.sh` on macOS to package the portable Windows app. It verifies the pinned Electron x64 archive before extraction. Set `ELECTRON_ZIP` to use an existing archive.
 
+- On Windows x64, run `pwsh -File windows/build-msi.ps1` from the root using PowerShell 7.4+ and Node.js 20+. This produces `dist/Oddword.msi` for the current Windows user. The build verifies both download hashes before unpacking. Set `ELECTRON_ZIP` and `WIX_ZIP` to reuse local archives.
+
+## License
+
+Oddword’s original source code is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Copyright © 2026 rokas-c and contributors. You may redistribute and modify the code under those terms. It comes without warranty. Third-party software, fonts, and [Wikimedia images](lib/pictures/credits.json) retain their respective licenses and attributions.
+
 ## Third-party components
 
 - QR Code Generator by Kazuhiko Arase · [MIT license](lib/qr-LICENSE.txt)

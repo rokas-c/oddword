@@ -4,6 +4,7 @@
   "main": "windows/main.cjs",
   "description": "A local multiplayer word game in English and Lithuanian",
   "private": true,
+  "license": "GPL-3.0-only",
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node server.cjs",

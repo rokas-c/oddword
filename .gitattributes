@@ -1,2 +1,4 @@
 *.sh text eol=lf
+LICENSE text eol=lf
+*.yml text eol=lf
 mac/Node-LICENSE.txt -whitespace

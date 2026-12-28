@@ -21,6 +21,7 @@ const photos=new Set(Object.values(require('../lib/pictures/cards.json')).filter
 for(const name of photos)copy('../lib/pictures/'+name,'pictures/'+name);
 write('pictures/credits.json',JSON.stringify(require('../lib/pictures/credits.json').filter(p=>photos.has(p.file))));
 for(const f of fs.readdirSync('../lib').filter(f=>f.endsWith('-LICENSE.txt')))copy('../lib/'+f,f);
+copy('../LICENSE','Oddword-LICENSE.txt');
 copy('config.xml','config.xml');
 copy('../windows/icon.png','icon.png');
 write('remote.js',read('updates.js')+'\n'+read('remote.js'));
@@ -47,7 +48,7 @@ write('party.js',party);
 write('party.css',read('../public/party.css').replaceAll(':has(.modeCards)',':has(.tvModes:not([hidden]))'));
 write('index.html',read('build/index.html').replace('src="public/party.js"','src="party.js"')
   .replace('href="public/party.css"','href="party.css"'));
-let source=read('../public/app.js');
+let source=read('../public/app.js').replace(/\r\n/g,'\n');
 // Start on the active choice instead of focusing and scrolling to Close first.
 source=adapt(source,'  dialog.showModal();',`  const initial=dialog.querySelector('[aria-pressed=true],#seat,[data-act=confirm],[data-close=no]') ||
     dialog.querySelector('button:not([data-act=dismiss]),input,select');
