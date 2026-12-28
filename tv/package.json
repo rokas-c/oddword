@@ -1,6 +1,6 @@
 {
   "name": "oddword-tv",
-  "version": "1.4.6",
+  "version": "1.4.7",
   "private": true,
   "scripts": {
     "build": "node build.cjs",

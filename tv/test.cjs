@@ -73,7 +73,6 @@ test('packaged TV service handles a private game and reconnects players',async t
   const nativeRequire=createRequire(filename);
   let listener;
   function localRequire(id){
-    if(id==='os')return {...require('node:os'),homedir:()=>home};
     if(id!=='http')return nativeRequire(id);
     return {createServer(handler){
       listener=http.createServer((req,res)=>{
@@ -85,8 +84,6 @@ test('packaged TV service handles a private game and reconnects players',async t
       return listener;
     }};
   }
-  const home=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'oddword-tv-'));
-  t.after(()=>fs.rmSync(home,{force:true,recursive:true}));
   const svc={exports:{}};
   const source=fs.readFileSync(filename,'utf8');
   new Function('module','exports','require','__dirname',source)(svc,svc.exports,localRequire,path.dirname(filename));
@@ -127,18 +124,15 @@ test('packaged TV service handles a private game and reconnects players',async t
   }
   assert.equal((await view()).wordLang,'en');
   await post(null,'pack',{pack:['Animals']});
-  assert.ok((await view()).feedbackUrls[0].endsWith('/feedback'));
-  assert.equal((await fetch(url+host+'/feedback/0')).status,200);
-  assert.equal((await fetch(url+'/feedback/0')).status,404);
-  assert.equal((await view(seats[0])).feedbackUrls,undefined);
-  if(!require('../lib/feedback-origin.json')){
-    assert.equal((await fetch(url+'/feedback')).status,200);
-    const submission=await fetch(url+'/feedback',{method:'POST',
-      headers:{origin:'http://127.0.0.1:3220','content-type':'application/json'},
-      body:JSON.stringify({type:'bug',message:'Test from a TV room'})});
-    assert.equal(submission.status,201);
-    assert.equal(fs.readdirSync(path.join(home,'.oddword-feedback')).length,1);
-  }
+  const feedback=require('../lib/feedback.cjs');
+  assert.equal((await view()).feedbackUrl,feedback.url);
+  const qr=await fetch(url+host+'/feedback.svg');
+  assert.equal(qr.status,200);
+  assert.equal(await qr.text(),feedback.code(feedback.url));
+  assert.equal((await fetch(url+'/feedback.svg')).status,404);
+  assert.equal((await view(seats[0])).feedbackUrl,undefined);
+  assert.equal((await fetch(url+'/feedback')).status,404);
+  assert.equal((await fetch(url+'/feedback',{method:'POST'})).status,404);
   const before=await view(seats[0]);
   assert.equal(before.live,true);
   assert.equal((await view()).live,undefined);

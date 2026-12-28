@@ -4,14 +4,8 @@ const {randomUUID}=require('./compat.cjs');
 const http=require('http'), fs=require('fs'), os=require('os'), path=require('path');
 const Game=require('../lib/game.cjs');
 const feedback=require('../lib/feedback.cjs');
-const feedbackOrigin=require('../lib/feedback-origin.json');
 const root=typeof __dirname==='string'?path.resolve(__dirname,'..'):'/opt/usr/apps/OddwordTV1/res/wgt';
 const port=3220;
-// Tizen's private app data directory is outside the read-only widget.
-const inbox=/\/res\/wgt$/.test(root) || !os.homedir
-  ?path.join(root,'..','..','data','feedback'):path.join(os.homedir(),'.oddword-feedback');
-const collect=feedback.collector(inbox);
-function feedbackLink(){return feedback.destination(link(),feedbackOrigin)}
 const mime={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',woff2:'font/woff2',mp4:'video/mp4',jpg:'image/jpeg',webp:'image/webp',png:'image/png',json:'application/json'};
 const publicFiles=PUBLIC_FILES;
 let game,server,watch,lastHost,ip,svg,rendered;
@@ -74,10 +68,6 @@ function serve(req,res){
     res.setHeader('Access-Control-Max-Age','600');
     if(req.method==='OPTIONS')return send(204,'text/plain','');
   }
-  if(!host && route==='/feedback' && !feedbackOrigin){
-    if(req.method==='GET')return asset('public/feedback.html');
-    if(req.method==='POST')return collect(req,json,'http://'+req.headers.host,req.socket.remoteAddress);
-  }
   if(req.method==='GET'){
     if(route==='/health')return json({app:'Oddword',host:!!lastHost&&Date.now()-lastHost<7000,rendered:!!rendered,live:listeners.has('host')});
     if(route==='/events' && (host || (seat && game.players.some(p=>p.token===seat)))){
@@ -96,7 +86,7 @@ function serve(req,res){
       if(!svg)svg=feedback.code(link());
       return send(200,'image/svg+xml',svg);
     }
-    if(host && route==='/feedback/0')return send(200,'image/svg+xml',feedback.code(feedbackLink()));
+    if(host && route==='/feedback.svg')return send(200,'image/svg+xml',feedback.svg);
     if(!seat&&!host&&['/','/play','/state'].includes(route))
       res.setHeader('Set-Cookie','oddword='+randomUUID()+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400');
     if(route==='/state'){
@@ -109,7 +99,7 @@ function serve(req,res){
         if(match && isLAN(match[1]) && match[1]!==ip){ip=match[1];svg=null}
         rendered=req.url.indexOf('ready=1')!==-1;
         state.urls=[link()];
-        state.feedbackUrls=[feedbackLink()];
+        state.feedbackUrl=feedback.url;
       }
       return json(state);
     }
@@ -126,7 +116,7 @@ function serve(req,res){
       return send(200,'image/jpeg',p.photo);
     }
     if(!host&&['/','/play'].includes(route))return asset('public/index.html');
-    if(!host&&route!=='/feedback.html'&&publicFiles.includes(route.slice(1)))return asset('public/'+route.slice(1));
+    if(!host&&publicFiles.includes(route.slice(1)))return asset('public/'+route.slice(1));
   }
   if(req.method==='POST' && route==='/action'){
     if((!host && (!seat||req.headers.origin!=='http://'+req.headers.host))||req.headers['content-type']!=='application/json')return json({},403);
@@ -152,7 +142,7 @@ function serve(req,res){
         if(host && game.phase==='lobby'){
           reply.view=game.view(null,true);
           reply.view.urls=[link()];
-          reply.view.feedbackUrls=[feedbackLink()];
+          reply.view.feedbackUrl=feedback.url;
         }
         json(reply);
       }catch(e){json({error:e.constructor===Error?e.message:'Invalid input.'},400)}

@@ -6,17 +6,17 @@ A social deduction game for people in the same room. Host on a Samsung TV, Windo
 
 ![Oddword host lobby with four players, a demo QR code and game settings](docs/screenshots/lobby.png)
 
-Select **Feedback & Suggestions** under the join code for an account-free form. In these downloads, reports stay on the local game host. See [feedback setup and storage](docs/feedback.md).
+Select **Feedback & Suggestions** to open the [Oddword feedback form](https://tally.so/r/EqLq1A) on your phone. The form sends feedback to the developer through Tally. Your phone needs internet access and no account. See [feedback and privacy](docs/feedback.md).
 
 ## Download and play
 
-[Oddword v1.4.6](https://github.com/rokas-c/oddword/releases/tag/v1.4.6) includes all three host apps. Choose one download for the device that will run your room.
+[Oddword v1.4.7](https://github.com/rokas-c/oddword/releases/tag/v1.4.7) includes all three host apps. Choose one download for the device that will run your room.
 
 | Device | Download |
 | --- | --- |
-| Samsung TV, Tizen 8 or later | [Samsung TV package](https://github.com/rokas-c/oddword/releases/download/v1.4.6/Oddword-Samsung-TV-1.4.6.wgt) |
-| Mac with Apple silicon, macOS 13 or later | [Mac ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.6/Oddword-v1.4.6-macOS-arm64.zip) |
-| Windows 10 or 11, x64 | [Windows ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.6/Oddword-v1.4.6-Windows-x64.zip) |
+| Samsung TV, Tizen 8 or later | [Samsung TV package](https://github.com/rokas-c/oddword/releases/download/v1.4.7/Oddword-Samsung-TV-1.4.7.wgt) |
+| Mac with Apple silicon, macOS 13 or later | [Mac ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.7/Oddword-v1.4.7-macOS-arm64.zip) |
+| Windows 10 or 11, x64 | [Windows ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.7/Oddword-v1.4.7-Windows-x64.zip) |
 
 ### Samsung TV
 

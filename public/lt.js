@@ -1,8 +1,8 @@
 'use strict';
 // Card translations come from the server. Keep player names and guesses unchanged.
 const lithuanian = {
+  "Scan to send feedback to the developer via Tally. Internet required. No account needed.": "Nuskaityk kodą ir siųsk atsiliepimą kūrėjui per „Tally“. Reikia interneto, paskyros nereikia.",
   "Feedback & Suggestions": "Atsiliepimai ir pasiūlymai",
-  "Scan to send a bug report, idea or word category. No account needed.": "Nuskaityk kodą ir pranešk apie klaidą, pasiūlyk idėją ar žodžių kategoriją. Paskyra nebūtina.",
   "Loading picture…": "Įkeliama nuotrauka…",
   "Picture unavailable": "Nuotrauka nepasiekiama",
   "Picture clue": "Vaizdinė užuomina",

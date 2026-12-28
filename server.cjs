@@ -4,10 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const feedback = require('./lib/feedback.cjs');
-const feedbackOrigin=process.env.ODDWORD_FEEDBACK_ORIGIN||require('./lib/feedback-origin.json');
-const feedbackOnly=process.argv.includes('--feedback-only');
-if (feedbackOnly && !feedbackOrigin) throw Error('Set ODDWORD_FEEDBACK_ORIGIN first.');
-const collect=feedback.collector(process.env.ODDWORD_INBOX||path.join(os.homedir(),'.oddword-feedback'));
+// Never start a network game under a retired collector's launch command.
+if (process.argv.includes('--feedback-only')) throw Error('Local feedback collection was retired. Use the Oddword Tally form.');
 const Game = require('./lib/game.cjs');
 
 const game = new Game();
@@ -49,7 +47,6 @@ const types = {'.mp4':'video/mp4','.css':'text/css','.js':'text/javascript','.ht
 const assets = new Map(fs.readdirSync(path.join(__dirname,'public')).filter(f=>types[path.extname(f)])
   .map(f=>['/'+f,[types[path.extname(f)],fs.readFileSync(path.join(__dirname,'public',f))]]));
 const qrSvg=feedback.code;
-const forms=urls.map(url=>feedback.destination(url,feedbackOrigin));
 const codes = urls.map(qrSvg);
 const demoCode = qrSvg('ODDWORD DEMO');
 
@@ -63,19 +60,9 @@ const server = http.createServer(async (req, res) => {
   };
   const json = (obj,status=200) => send(status,'application/json',JSON.stringify(obj));
   const url = req.url.split('?')[0];
-  const formAsset=['/feedback','/feedback.css','/feedback.js'].includes(url);
-  if(feedbackOnly && !formAsset)return json({},404);
-  if(!feedbackOnly && !allowed.has(req.headers.host)) return json({error:'Invalid address.'},403);
+  if(!allowed.has(req.headers.host)) return json({error:'Invalid address.'},403);
   const local = req.socket.remoteAddress === '127.0.0.1' &&
     ['127.0.0.1:'+port,'localhost:'+port].includes(req.headers.host);
-  if(formAsset && (!feedbackOrigin||feedbackOnly)){
-    if(req.method==='GET')return send(200,...assets.get(url==='/feedback'?'/feedback.html':url));
-    if(url==='/feedback' && req.method==='POST')return collect(req,json,
-      feedbackOnly?feedbackOrigin:'http://'+req.headers.host,
-      feedbackOnly?req.headers['x-real-ip']||req.socket.remoteAddress:req.socket.remoteAddress);
-    return json({},405);
-  }
-  if(formAsset || url==='/feedback.html')return json({},404);
   const host = url.startsWith('/host');
   if (host && !local) return json({error:'Open this page on the computer running Oddword.'},403);
   const token = (req.headers.cookie || '').match(/(?:^|; *)oddword=([0-9a-f-]{36})(?:;|$)/)?.[1];
@@ -114,10 +101,7 @@ const server = http.createServer(async (req, res) => {
       res.setHeader('Cache-Control','private, max-age=3600, immutable');
       return send(200,'image/jpeg',player.photo);
     }
-    if (host && /^\/host\/feedback\/\d+$/.test(url)) {
-      const target=forms[Number(url.split('/').pop())];
-      return target?send(200,'image/svg+xml',qrSvg(target)):json({},404);
-    }
+    if (host && url==='/host/feedback.svg') return send(200,'image/svg+xml',feedback.svg);
     if (host && url==='/host/demo.svg') return send(200,'image/svg+xml',demoCode);
     if (host && /^\/host\/qr\/\d+$/.test(url)) {
       const code = codes[Number(url.split('/').pop())];
@@ -125,7 +109,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url === '/state' || url === '/host/state') {
       const state = game.view(token,host);
-      if (host) {state.urls=urls;state.feedbackUrls=forms;}
+      if (host) {state.urls=urls;state.feedbackUrl=feedback.url;}
       return json(state);
     }
   }
@@ -167,8 +151,7 @@ function startStandalone() {
     console.error(err.code==='EADDRINUSE' ? 'Port '+port+' is in use. If Oddword is running, open '+hostUrl : err.message);
     process.exitCode = 1;
   });
-  server.listen(port,feedbackOnly?'127.0.0.1':'0.0.0.0',()=>{
-    if(feedbackOnly)return console.log('Feedback only on loopback port '+port);
+  server.listen(port,'0.0.0.0',()=>{
     if(desktop) return console.log(urls[0]);
     console.log('\n  ODDWORD   /   Keep this window open while playing.\n');
     console.log('  Host screen       '+hostUrl);

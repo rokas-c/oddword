@@ -6,7 +6,6 @@ const key=require('node:crypto').randomBytes(24).toString('hex');
 process.chdir(__dirname);
 const read=file=>fs.readFileSync(file,'utf8');
 const {version}=require('./package.json');
-require('../lib/feedback.cjs').destination('',require('../lib/feedback-origin.json'));
 if(read('config.xml').match(/<widget\b[^>]*\bversion="([^"]+)"/)?.[1]!==version ||
    !/^\d+\.\d+\.\d+$/.test(version))throw Error('TV version mismatch');
 const out=path.resolve('build');

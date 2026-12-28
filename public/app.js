@@ -748,9 +748,9 @@ document.addEventListener('click',async e=>{
   if (act==='skip') return confirmDo(t('Skip the last guess?'), t('The group will win immediately. Use this if the impostor can’t play.'),t('Skip guess'),act);
   if (act==='skipSpeaker') return confirmDo(t('Skip speaker')+'?',nameOf(state.speaker)+t(' will lose this turn.'),t('Skip speaker'),act);
   if (act==='feedback' && host) {
-    const url=state.feedbackUrls[urlIndex];
-    return modal('<h2>'+t('Feedback & Suggestions')+'</h2><p>'+t('Scan to send a bug report, idea or word category. No account needed.')+
-      '</p><img src="/host/feedback/'+urlIndex+'" alt="'+t('Feedback & Suggestions')+'"><strong>'+esc(url)+'</strong>','feedbackDialog');
+    const prompt=t('Scan to send feedback to the developer via Tally. Internet required. No account needed.');
+    return modal('<h2>'+t('Feedback & Suggestions')+'</h2><p>'+prompt+
+      '</p><img src="/host/feedback.svg" alt="'+t('Feedback & Suggestions')+'"><strong>'+esc(state.feedbackUrl)+'</strong>','feedbackDialog');
   }
   if (act==='expand') return modal('<img src="/host/qr/'+urlIndex+`" alt="${t('Join code')}"><h3>`+state.urls[urlIndex].slice(7)+'</h3>','bigQR');
   if (act==='copy') {
