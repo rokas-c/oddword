@@ -6,15 +6,17 @@ A social deduction game for people in the same room. Host on a Samsung TV, Windo
 
 ![Oddword host lobby with four players, a demo QR code and game settings](docs/screenshots/lobby.png)
 
+Select **Feedback & Suggestions** under the join code for an account-free form. In these downloads, reports stay on the local game host. See [feedback setup and storage](docs/feedback.md).
+
 ## Download and play
 
-[Oddword v1.4.5](https://github.com/rokas-c/oddword/releases/tag/v1.4.5) includes all three host apps. Choose one download for the device that will run your room.
+[Oddword v1.4.6](https://github.com/rokas-c/oddword/releases/tag/v1.4.6) includes all three host apps. Choose one download for the device that will run your room.
 
 | Device | Download |
 | --- | --- |
-| Samsung TV, Tizen 8 or later | [Samsung TV package](https://github.com/rokas-c/oddword/releases/download/v1.4.5/Oddword-Samsung-TV-1.4.5.wgt) |
-| Mac with Apple silicon, macOS 13 or later | [Mac ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.5/Oddword-v1.4.5-macOS-arm64.zip) |
-| Windows 10 or 11, x64 | [Windows ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.5/Oddword-v1.4.5-Windows-x64.zip) |
+| Samsung TV, Tizen 8 or later | [Samsung TV package](https://github.com/rokas-c/oddword/releases/download/v1.4.6/Oddword-Samsung-TV-1.4.6.wgt) |
+| Mac with Apple silicon, macOS 13 or later | [Mac ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.6/Oddword-v1.4.6-macOS-arm64.zip) |
+| Windows 10 or 11, x64 | [Windows ZIP](https://github.com/rokas-c/oddword/releases/download/v1.4.6/Oddword-v1.4.6-Windows-x64.zip) |
 
 ### Samsung TV
 
@@ -24,9 +26,9 @@ The TV hosts the room itself. Players only need a phone browser and the same Wi-
 2. Launch **Oddword** on the TV. Scan the QR code with each phone. Select the code with OK to enlarge it.
 3. Use the remote arrows to move, OK to select and Back to return. The first player can also change settings from their phone. Check the bottom-left corner for the installed version.
 
-The app targets Tizen 8 or later and has been tested on Tizen 10. See the [TV guide](tv/README.md) for build and installation details.
+The app targets Tizen 8 or later. Earlier builds were tested on Tizen 10. See [the v1.4.6 performance checks](docs/verification.md) for what was measured in a browser. See the [TV guide](tv/README.md) for build and installation details.
 
-**TV updates** — Highlight the QR code, then press Down and OK to check for updates. The version badge turns amber when a newer TV package is available. Finish your game before installing the update through Apps2Samsung. See [Checking for updates](tv/README.md#checking-for-updates) for details.
+**TV updates** — Select the version badge in the bottom-left corner to check for updates. The version badge turns amber when a newer TV package is available. Finish your game before installing the update through Apps2Samsung. See [Checking for updates](tv/README.md#checking-for-updates) for details.
 
 ### Mac and Windows
 
@@ -47,7 +49,7 @@ If a player returns to the same address with their original cookie they resume a
 
 Only the host device or first player with host controls can change the word. Tap **Change word** while waiting for confirmations. All players get fresh cards with their roles and speaking order preserved.
 
-Private word cards include a bundled picture. Some clues use associated objects or places, especially for character names, movies and TV shows. Impostors without words receive no picture. Undercover players see a picture for their own word. Open **How to play → Picture credits** for the sources and licenses.
+Private word cards show a local photo or a labeled picture clue. Characters, TV shows and movies without a direct picture use a short visual clue alongside their title. Impostors without words receive no picture. Undercover players see a picture for their own word. Open **How to play → Picture credits** for the sources and licenses.
 
 ## Join and play
 
@@ -76,7 +78,7 @@ With four players and two rounds, everyone speaks twice and voting opens after t
 
 ## English and Lithuanian
 
-Oddword supports **Lithuanian** for menus, instructions, words and themes. The TV and desktop apps start in Lithuanian. Select **LT** for Lithuanian menus or **EN** for English on each device. The browser remembers that choice. To play with Lithuanian cards, the host selects Lithuanian under **Room language** before starting. The card language is shared across the room, and Lithuanian guesses work without accents.
+Oddword supports **Lithuanian** for menus, instructions, words and themes. New TV installations start in English and remember the selected language on that TV. Desktop apps start in Lithuanian. Select **LT** for Lithuanian menus or **EN** for English on each device. The browser remembers that choice. To play with Lithuanian cards, the host selects Lithuanian under **Room language** before starting. The card language is shared across the room, and Lithuanian guesses work without accents.
 
 Word pairs live in [words.en.json](lib/words.en.json), [words.json](lib/words.json) and [family.json](lib/family.json). Restart the server after editing them.
 

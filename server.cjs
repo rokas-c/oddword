@@ -3,7 +3,11 @@ const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
-const qr = require('./lib/qrcode.cjs');
+const feedback = require('./lib/feedback.cjs');
+const feedbackOrigin=process.env.ODDWORD_FEEDBACK_ORIGIN||require('./lib/feedback-origin.json');
+const feedbackOnly=process.argv.includes('--feedback-only');
+if (feedbackOnly && !feedbackOrigin) throw Error('Set ODDWORD_FEEDBACK_ORIGIN first.');
+const collect=feedback.collector(process.env.ODDWORD_INBOX||path.join(os.homedir(),'.oddword-feedback'));
 const Game = require('./lib/game.cjs');
 
 const game = new Game();
@@ -15,7 +19,6 @@ if (desktop) {
   if (!embedded) process.stdin.on('end',()=>process.exit(0));
   if (!embedded) process.stdin.resume();
 }
-const cards = require('./lib/pictures/cards.json');
 const credits = require('./lib/pictures/credits.json');
 // Keep a single timer per room, regardless of how many host tabs are open.
 let botTimer, scheduledRevision;
@@ -45,12 +48,8 @@ const allowed = new Set(['localhost', '127.0.0.1',...addresses].map(ip=>ip+':'+p
 const types = {'.mp4':'video/mp4','.css':'text/css','.js':'text/javascript','.html':'text/html','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const assets = new Map(fs.readdirSync(path.join(__dirname,'public')).filter(f=>types[path.extname(f)])
   .map(f=>['/'+f,[types[path.extname(f)],fs.readFileSync(path.join(__dirname,'public',f))]]));
-function qrSvg(url) {
-  const q = qr(0,'M');
-  q.addData(url);
-  q.make();
-  return q.createSvgTag({cellSize:10,margin:40,scalable:true});
-}
+const qrSvg=feedback.code;
+const forms=urls.map(url=>feedback.destination(url,feedbackOrigin));
 const codes = urls.map(qrSvg);
 const demoCode = qrSvg('ODDWORD DEMO');
 
@@ -63,10 +62,20 @@ const server = http.createServer(async (req, res) => {
     res.end(data);
   };
   const json = (obj,status=200) => send(status,'application/json',JSON.stringify(obj));
-  if (!allowed.has(req.headers.host)) return json({error:'Invalid address.'},403);
+  const url = req.url.split('?')[0];
+  const formAsset=['/feedback','/feedback.css','/feedback.js'].includes(url);
+  if(feedbackOnly && !formAsset)return json({},404);
+  if(!feedbackOnly && !allowed.has(req.headers.host)) return json({error:'Invalid address.'},403);
   const local = req.socket.remoteAddress === '127.0.0.1' &&
     ['127.0.0.1:'+port,'localhost:'+port].includes(req.headers.host);
-  const url = req.url.split('?')[0];
+  if(formAsset && (!feedbackOrigin||feedbackOnly)){
+    if(req.method==='GET')return send(200,...assets.get(url==='/feedback'?'/feedback.html':url));
+    if(url==='/feedback' && req.method==='POST')return collect(req,json,
+      feedbackOnly?feedbackOrigin:'http://'+req.headers.host,
+      feedbackOnly?req.headers['x-real-ip']||req.socket.remoteAddress:req.socket.remoteAddress);
+    return json({},405);
+  }
+  if(formAsset || url==='/feedback.html')return json({},404);
   const host = url.startsWith('/host');
   if (host && !local) return json({error:'Open this page on the computer running Oddword.'},403);
   const token = (req.headers.cookie || '').match(/(?:^|; *)oddword=([0-9a-f-]{36})(?:;|$)/)?.[1];
@@ -88,16 +97,13 @@ const server = http.createServer(async (req, res) => {
       return send(206,type,video.subarray(start,end+1));
     }
     if (assets.has(url) && url!=='/index.html') return send(200,...assets.get(url));
-    if (url==='/card') {
-      // No word, filename or search query in the URL. Resolve the picture
-      // against the same per-seat view used to reveal a private word.
-      const state=game.view(token,false);
-      const word=state.wordLang==='en'?state.word:state.otherWord;
-      const file=word && cards[word];
-      if (!file || !state.me || !state.word) return json({error:'Not found'},404);
+    if (url.startsWith('/card/')) {
+      const id=url.slice(6);
+      const file=game.cardFile(token,id);
+      if (!file) return json({error:'Not found'},404);
       const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp'}[file.split('.').pop()];
       return fs.readFile(path.join(__dirname,'lib/pictures',file),(error,buffer)=>{
-        if (error) return json({error:'Not found'},404);
+        if (error || game.cardFile(token,id)!==file) return json({error:'Not found'},404);
         send(200,mime,buffer);
       });
     }
@@ -108,6 +114,10 @@ const server = http.createServer(async (req, res) => {
       res.setHeader('Cache-Control','private, max-age=3600, immutable');
       return send(200,'image/jpeg',player.photo);
     }
+    if (host && /^\/host\/feedback\/\d+$/.test(url)) {
+      const target=forms[Number(url.split('/').pop())];
+      return target?send(200,'image/svg+xml',qrSvg(target)):json({},404);
+    }
     if (host && url==='/host/demo.svg') return send(200,'image/svg+xml',demoCode);
     if (host && /^\/host\/qr\/\d+$/.test(url)) {
       const code = codes[Number(url.split('/').pop())];
@@ -115,7 +125,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url === '/state' || url === '/host/state') {
       const state = game.view(token,host);
-      if (host) state.urls = urls;
+      if (host) {state.urls=urls;state.feedbackUrls=forms;}
       return json(state);
     }
   }
@@ -157,7 +167,8 @@ function startStandalone() {
     console.error(err.code==='EADDRINUSE' ? 'Port '+port+' is in use. If Oddword is running, open '+hostUrl : err.message);
     process.exitCode = 1;
   });
-  server.listen(port,'0.0.0.0',()=>{
+  server.listen(port,feedbackOnly?'127.0.0.1':'0.0.0.0',()=>{
+    if(feedbackOnly)return console.log('Feedback only on loopback port '+port);
     if(desktop) return console.log(urls[0]);
     console.log('\n  ODDWORD   /   Keep this window open while playing.\n');
     console.log('  Host screen       '+hostUrl);

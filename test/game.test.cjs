@@ -1073,7 +1073,7 @@ test('Expired return codes and codes from a joined device cannot claim seats',()
   assert.throws(()=>game.returnCode('new'));
 });
 
-test('All English and Lithuanian cards resolve to an offline image with a source',()=>{
+test('All bilingual cards have a unique offline picture or visual clue',()=>{
   const cards=require('../lib/pictures/cards.json');
   const credits=new Map(require('../lib/pictures/credits.json').map(c=>[c.file,c]));
   const translations=Object.entries(require('../lib/translations.json'));
@@ -1084,10 +1084,65 @@ test('All English and Lithuanian cards resolve to an offline image with a source
   const names=new Set([...Object.values(require('../lib/words.en.json')).flat(2),
     ...Object.values(require('../lib/words.json')).flat(2).map(w=>en.get(w)),
     ...translations.map(([w])=>w)]);
+  assert.equal(en.size,names.size);
+  assert.deepEqual(new Set(Object.keys(cards)),names);
+  const seen=new Set();
   for(const name of names) {
     const file=cards[name];
+    const visual=file.clue||file;
+    assert.ok(!seen.has(visual),'Repeated image for '+name);
+    seen.add(visual);
+    if (file.clue) {
+      assert.match(file.clue,/\p{Extended_Pictographic}|\p{Regional_Indicator}/u);
+      continue;
+    }
     assert.ok(credits.has(file),name);
     assert.ok(credits.get(file).license && credits.get(file).source);
     assert.ok(readFileSync(__dirname+'/../lib/pictures/'+file).length>100);
   }
+});
+
+test('Private pictures cannot cross seats, categories, hands, replacements or rooms',()=>{
+  const {game,host,play}=room(4);
+  const old=[];
+  const files=require('../lib/pictures/cards.json');
+  for(const wordLang of ['en','lt']){
+    host('wordLang',{wordLang});
+    for(const mode of ['No Word','Undercover','Chaos']){
+      host('mode',{mode});
+      for(const pack of ['Animals','Characters','Movies','TV shows','People','Food']){
+        host('pack',{pack});
+        host('start');
+        for(let i=0;i<3;i++){
+          if(i)host('reject');
+          assert.equal(game.view(null,true).cardId,undefined);
+          for(const [token,id] of old)assert.equal(game.cardFile(token,id),undefined);
+          old.length=0;
+          for(const [j,p] of game.players.entries()){
+            const v=game.view(p.token,false);
+            const art=files[wordLang==='en'?v.word:v.otherWord];
+            if(!v.word || art.clue){
+              assert.equal(v.pictureClue,art?.clue);
+              assert.equal(v.cardId,undefined);
+              continue;
+            }
+            assert.ok(v.cardId);
+            assert.equal(game.cardFile(p.token,v.cardId),art);
+            assert.equal(game.cardFile(game.players[(j+1)%4].token,v.cardId),undefined);
+            old.push([p.token,v.cardId]);
+          }
+        }
+        confirmAll(game);
+        host('lobby');
+        for(const [token,id] of old)assert.equal(game.cardFile(token,id),undefined);
+        const first=game.players[0];
+        play(first,'leave');
+        play(first,'join',{name:first.name});
+        assert.notEqual(game.players.at(-1).id,first.id);
+      }
+    }
+  }
+  const restart=room(4);
+  restart.host('start');
+  for(const [token,id] of old)assert.equal(restart.game.cardFile(token,id),undefined);
 });

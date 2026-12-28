@@ -1,0 +1,14 @@
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#935aff,#5325c5);font:16px/1.45 system-ui;color:#28183c}
+main{width:min(94%,29rem);margin:auto;padding:5vh 0}
+.brand{text-align:center;font:bold 2rem system-ui;letter-spacing:-.08em;color:white;text-shadow:0 3px #241337;transform:rotate(-3deg);margin-bottom:1.2rem}
+.brand span{color:#ffda42}
+form{padding:1.3rem;background:#fffaf0;border:3px solid;border-radius:24px;box-shadow:0 6px}
+h1{font-size:1.48rem;line-height:1.1;margin:0}
+p{font-size:.92rem;color:#524364}
+label,button{font-weight:750}
+button,select,textarea{display:block;width:100%;margin:.4rem 0 1rem;padding:.8rem;border:2px solid #82729c;border-radius:12px;background:white;color:inherit;font:inherit}
+button{background:#ffda42;border-color:#28183c;box-shadow:0 3px;font-weight:bold;cursor:pointer;margin-bottom:.3rem}
+button:disabled{opacity:.7}
+[role=status]{font-weight:bold;margin-bottom:0}
+[role=status]:empty{display:none}

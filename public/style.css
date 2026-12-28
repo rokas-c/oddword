@@ -18,6 +18,9 @@ body:after{background:radial-gradient(circle,#3712a2 1.1px,transparent 1.5px) 0 
 button,input,select{font:inherit;color:inherit;min-width:0}
 button,select{cursor:pointer;touch-action:manipulation}
 button,.label,nav,.address,.picker,.roomTitle,h2,.person,.ticket p{display:flex;align-items:center;justify-content:center;gap:10px}
+.feedbackLink{margin-top:14px;padding:8px 14px;gap:8px;border:2px solid;border-radius:22px;background:#fff3bd;font-size:16px}
+.feedbackDialog img{display:block;width:min(100%,43vh);margin:16px auto;border:var(--border);border-radius:16px}
+.feedbackDialog strong{display:block;overflow-wrap:anywhere}
 button{border:0;padding:0;background:none;transition:transform .13s,box-shadow .13s,background-color .13s;-webkit-tap-highlight-color:transparent}
 button:disabled{cursor:default}
 button:not(:disabled):active{transform:translateY(3px)}

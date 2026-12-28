@@ -74,12 +74,30 @@ const btn = (act,label,cls='primary',disabled=false)=>'<button class="'+cls+'" d
 const crew = '<img class="crew" src="/crew.svg" alt="">';
 const who = id=>state.players.find(p=>p.id===id);
 const nameOf = id=>esc(who(id).name);
+// Events belong to the original element, even if a newer card has replaced it.
+function imageStatus({target:img,type}) {
+  if (!img.matches?.('.wordPhoto img,.avatar.photo img')) return;
+  const frame=img.parentElement;
+  if (type==='load') {
+    img.classList.add('ready');
+    if (frame.matches('.wordPhoto')) frame.firstElementChild.hidden=true;
+  } else if (frame.matches('.wordPhoto')) {
+    if (img===preparedPicture) preparedPicture=null;
+    img.remove();
+    frame.firstElementChild.textContent=t('Picture unavailable');
+  } else {
+    frame.classList.remove('photo');
+    img.outerHTML='<i></i><i></i>';
+  }
+}
+document.addEventListener('load',imageStatus,true);
+document.addEventListener('error',imageStatus,true);
 const pictureKey=p=>(p.photoId ?? p.slot)+'/'+(p.accessory || 'none');
 function face(p) {
   const attrs=p.id?' data-face="'+p.id+'" data-picture="'+pictureKey(p)+'"':'';
-  const art=p.photoId?'<img src="/avatar/'+p.photoId+'" alt="">':'<i></i><i></i>';
+  const art=p.photoId?'<img decoding="async" src="/avatar/'+p.photoId+'" alt="">':'<i></i><i></i>';
   const gear=outfitArt(p.accessory);
-  return '<span class="avatar '+(p.out?'spirit ':'')+(p.photoId?'photo':'a'+p.slot)+'"'+attrs+'>'+art+gear+'</span>';
+  return '<span class="avatar '+(p.out?'spirit ':'')+'a'+p.slot+(p.photoId?' photo':'')+'"'+attrs+'>'+art+gear+'</span>';
 }
 function avatar(p) {
   if (p.id!==state.me) return face(p);
@@ -102,7 +120,12 @@ function ping(notes=[520,780]) {
     a.connect(g).connect(audio.destination); a.start(t); a.stop(t+.3);
   });
 }
+let headerKey;
 function header() {
+  const me=state?.me && who(state.me);
+  const key=JSON.stringify([language,sound,me?.id,me?.name,me&&pictureKey(me),me?.out]);
+  if (key===headerKey) return;
+  headerKey=key;
   document.documentElement.lang=language;
   document.title='Oddword • '+(host?t('Host screen'):t('Play'));
   $('#offline').textContent=t('Connection lost. Reconnecting…');
@@ -209,6 +232,7 @@ function qrCard() {
     <div class="manual">${t('or open on your phone')}</div>
     <div class="address">${state.urls.length>1?'<select id="network" aria-label="'+t('Network address')+'">'+options+'</select>':'<strong>'+url.slice(7)+'</strong>'}
     <button aria-label="${t('Copy join link')}" title="${t('Copy join link')}" data-act="copy">${icon('copy')}</button></div>
+    <button class="feedbackLink" data-act="feedback" aria-haspopup="dialog">${icon('smile')}${t('Feedback & Suggestions')}</button>
   </section>`;
 }
 function roster(list, mode='') {
@@ -459,22 +483,40 @@ function hideWord() {
     secret.innerHTML=peekLabel();
   }
 }
+// TV rooms signal changes. Keep polling for older hosts, lost streams and duplicate tabs.
+let stream;
+function watchRoom(next) {
+  const url=host?window.tvRoomEvents:next?.live?'/events':null;
+  if (!url || document.hidden) {
+    stream?.close();
+    stream=null;
+  } else if (!stream && window.EventSource) {
+    stream=new EventSource(url);
+    stream.onmessage=()=>refresh();
+  }
+}
 document.addEventListener('visibilitychange',()=>{
   hideWord();
-  if (!document.hidden) {previous=null; refresh();}
+  if (document.hidden) {watchRoom(null); preparePicture();}
+  else {previous=null; refresh();}
 });
 window.addEventListener('blur',hideWord);
 window.addEventListener('pagehide',hideWord);
-async function refresh() {
+let writeEpoch=0;
+async function refresh(view) {
+  const epoch=writeEpoch;
   if (reading || writing) {again=true; return;}
   reading=true;
   try {
-    const r=await fetch(prefix+'/state',{signal:AbortSignal.timeout(4500)});
-    if (!r.ok) throw Error(t('Game server unavailable'));
-    const raw=await r.text();
+    const r=view?null:await fetch(prefix+'/state',{signal:AbortSignal.timeout(4500)});
+    if (r && !r.ok) throw Error(t('Game server unavailable'));
+    const raw=view?JSON.stringify(view):await r.text();
+    if (epoch!==writeEpoch || writing) return;
     $('#offline').hidden=true;
-    if (writing || raw===previous) return;
-    const next=JSON.parse(raw);
+    if (raw===previous) return;
+    const next=view||JSON.parse(raw);
+    watchRoom(next);
+    preparePicture(next.cardId);
     receiveReactions(next);
     const oldLanguage=language;
     syncLanguage(next);
@@ -483,7 +525,7 @@ async function refresh() {
     if (state) {
       if (!state.me && next.me && dialog.classList.contains('returnDialog')) {
         draft=next.players.find(p=>p.id===next.me).name;
-        localStorage.setItem('nickname',draft);
+        rememberPlayer(draft);
         toast(t('Welcome back!'));
       }
       if (next.revision!==state.revision || state.me!==next.me) {
@@ -509,6 +551,7 @@ async function refresh() {
     if (!changed && state?.players && next.players && state.revision===next.revision &&
         JSON.stringify(state,withoutAvatars)===JSON.stringify(next,withoutAvatars)) {
       state=next;
+      headerKey=null;
       for (const el of document.querySelectorAll('#playArea [data-face],#reveal [data-face]')) {
         const p=who(el.dataset.face);
         if (p && el.dataset.picture!==pictureKey(p)) el.outerHTML=face(p);
@@ -526,6 +569,7 @@ async function refresh() {
     transitions(before,next);
     previous=raw;
   } catch(e) {
+    if (epoch!==writeEpoch) return;
     $('#offline').hidden=false;
     hideWord();
     if (e.name!=='TimeoutError') console.error(e);
@@ -537,6 +581,8 @@ async function refresh() {
 async function send(action,fields={}) {
   if (writing) return;
   writing=true;
+  writeEpoch++;
+  let confirmed;
   try {
     const r=await fetch(prefix+'/action',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action,revision:state.revision,...fields}),signal:AbortSignal.timeout(5000)});
@@ -555,11 +601,12 @@ async function send(action,fields={}) {
       toast(t('Player reconnected.'));
     } else if (action==='join' || action==='rename') {
       draft=fields.name.trim();
-      localStorage.setItem('nickname',draft);
+      rememberPlayer(draft,action==='rename');
     }
+    if (r.ok) confirmed=data.view;
     return r.ok;
   } catch {toast(t('Connection interrupted. Check the game before retrying.'));}
-  finally {writing=false; previous=null; refresh();}
+  finally {writing=false; previous=null; refresh(confirmed);}
 }
 document.addEventListener('invalid',e=>{
   if (e.target.id==='ticket') return e.target.setCustomValidity(t('Enter the 6-digit code.'));
@@ -582,7 +629,10 @@ document.addEventListener('submit',e=>{
     const name=$('#nickname').value;
     dialog.close();
     send('rename',{name});
-  } else send('join',{name:$('#name').value,avatar:preferredAvatar(),accessory:preferredAccessory()});
+  } else {
+    const name=$('#name').value;
+    send('join',sameProfile(name)?{name,avatar:preferredAvatar(),accessory:preferredAccessory()}:{name});
+  }
 });
 document.addEventListener('change',e=>{
   if (e.target.id==='network') {urlIndex=Number(e.target.value); render();}
@@ -697,6 +747,11 @@ document.addEventListener('click',async e=>{
   if (act==='resetScore') return confirmDo(t('Reset the score?'),t('Both sides will start at zero. Players and settings stay the same.'),t('Reset score'),act);
   if (act==='skip') return confirmDo(t('Skip the last guess?'), t('The group will win immediately. Use this if the impostor can’t play.'),t('Skip guess'),act);
   if (act==='skipSpeaker') return confirmDo(t('Skip speaker')+'?',nameOf(state.speaker)+t(' will lose this turn.'),t('Skip speaker'),act);
+  if (act==='feedback' && host) {
+    const url=state.feedbackUrls[urlIndex];
+    return modal('<h2>'+t('Feedback & Suggestions')+'</h2><p>'+t('Scan to send a bug report, idea or word category. No account needed.')+
+      '</p><img src="/host/feedback/'+urlIndex+'" alt="'+t('Feedback & Suggestions')+'"><strong>'+esc(url)+'</strong>','feedbackDialog');
+  }
   if (act==='expand') return modal('<img src="/host/qr/'+urlIndex+`" alt="${t('Join code')}"><h3>`+state.urls[urlIndex].slice(7)+'</h3>','bigQR');
   if (act==='copy') {
     try {await navigator.clipboard.writeText(state.urls[urlIndex]); toast(t('Join link copied!'));}
@@ -709,6 +764,8 @@ document.addEventListener('click',async e=>{
     button.classList.add('revealed');
     button.classList.toggle('impostor',!!state.bluff);
     button.innerHTML=peekLabel()+privateCard();
+    const frame=button.querySelector('.wordPhoto:not(.clue)');
+    if (frame) showPicture(frame);
     button.querySelector('.cardBack').setAttribute('aria-hidden','true');
     effect('flip');
     if (state.phase!=='confirm') peekTimer=setTimeout(hideWord,6000);
@@ -725,4 +782,8 @@ document.addEventListener('click',async e=>{
   send(act);
 });
 refresh();
-setInterval(refresh,850);
+let tick=0;
+setInterval(()=>{
+  if (document.hidden) return;
+  if (stream?.readyState!==1 || ++tick>=5) {tick=0; refresh();}
+},850);

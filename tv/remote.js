@@ -36,7 +36,7 @@
     return items;
   }
   function focus(b,rect){
-    if(!b)return;
+    if(!b || b===document.activeElement)return;
     b.focus({preventScroll:true});
     if(b===updates)return;
     // A scroll request after focus forces style calculation even when the
@@ -49,9 +49,24 @@
     invalidate();
     if(!state)return;
     if(document.querySelector('.room,.single')){tvRoom.ready();tvUpdates.ready()}
-    const open=dialog.open,items=options();
-    const lookup=k=>items.find(b=>keyOf(b)===k);
+    const open=dialog.open;
+    if(!open && !$('#reveal').hidden)return;
     const changed=phase!==state.phase;
+    // Native dialogs usually restored the right control already. Avoid measuring the whole room.
+    if(!changed && open!==opened){
+      if(open && dialog.contains(document.activeElement) && document.activeElement!==dialog){
+        returnTo=last;
+        opened=true;
+        return;
+      }
+      if(!open && keyOf(document.activeElement)===returnTo){
+        last=returnTo;
+        opened=false;
+        return;
+      }
+    }
+    const items=options();
+    const lookup=k=>items.find(b=>keyOf(b)===k);
     let target=!changed&&lookup(last);
     if(open&&!opened){
       returnTo=last;
@@ -73,6 +88,7 @@
     if(e.target.matches('button,input,select'))last=keyOf(e.target);
   });
   const observer=new MutationObserver(restore);
+  observer.observe($('#reveal'),{attributes:true,attributeFilter:['hidden']});
   observer.observe($('#game'),{childList:true});
   observer.observe($('header'),{childList:true});
   observer.observe(dialog,{childList:true,attributes:true,attributeFilter:['open']});
@@ -115,8 +131,8 @@
       if(score<best){best=score;choice=b}
     }
     // Keep the fixed footer out of the game's directional grid. Down from
-    // the QR code or the last control reaches it even on a scrolling screen.
-    if(!dialog.open && dy>0 && (!choice || from.matches('.qr'))){
+    // Feedback or the last control reaches it even on a scrolling screen.
+    if(!dialog.open && dy>0 && (!choice || from.matches('.feedbackLink'))){
       footerFrom=keyOf(from);
       focus(updates);
     }else if(choice)focus(choice,positions.get(choice));
@@ -126,6 +142,7 @@
     if(Date.now()-lastBack<280)return;
     lastBack=Date.now();
     if(!state)return tvRoom.exit();
+    if(!$('#reveal').hidden && !dialog.open)return $('#reveal button')?.click();
     if(dialog.open)return dialog.close();
     if(modeTab)return tvScreen.tab(false);
     modal('<h2>'+lit('Uždaryti žaidimą?','Close Oddword?')+'</h2><p>'+lit('Visi žaidėjai bus atjungti.','Everyone will be disconnected.')+'</p>'+
@@ -143,7 +160,7 @@
     e.preventDefault();e.stopImmediatePropagation();
     if(code===27||code===10009)return back();
     if(!state)return tvRoom.launch();
-    if(!$('#reveal').hidden){if(code===13)$('#reveal button')?.click();return}
+    if(!dialog.open && !$('#reveal').hidden){if(code===13 && !e.repeat)$('#reveal button')?.click();return}
     if(code===13){if(!e.repeat)document.activeElement?.click();return}
     const scroll=dialog.querySelector('.pictureCredits');
     if(dialog.open&&scroll&&(code===38||code===40)){

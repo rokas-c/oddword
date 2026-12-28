@@ -1,11 +1,37 @@
 'use strict';
 
-// Private card contents exist only between an explicit peek and hideWord().
+// Hold one detached image for this seat and deal. Private images stay out of HTTP caches.
+let preparedPicture=null;
+function preparePicture(id) {
+  if (!id || document.hidden) {preparedPicture=null; return;}
+  if (preparedPicture?.dataset.card===id) return;
+  const img=new Image();
+  img.dataset.card=id;
+  img.alt='';
+  img.draggable=false;
+  img.decoding='async';
+  img.src='/card/'+id;
+  preparedPicture=img;
+}
+function showPicture(frame) {
+  preparePicture(state.cardId);
+  const img=preparedPicture;
+  if (!img) return;
+  frame.append(img);
+  if (img.complete) imageStatus({target:img,type:img.naturalWidth?'load':'error'});
+}
+
+// The card itself is present only between an explicit peek and hideWord().
 function privateCard() {
   const title=state.bluff?t('Your role'):t('Your word');
   const word=state.bluff?t('You’re the impostor!'):esc(localized(state.word,state.otherWord));
   const partner=state.teammate?'<span>'+t('Your teammate')+' · '+nameOf(state.teammate)+'</span>':'';
-  const picture=state.word?'<img class="wordPhoto" src="/card" alt="" draggable="false">':'';
+  let picture='';
+  if (state.cardId) {
+    picture='<span class="wordPhoto"><span>'+t('Loading picture…')+'</span></span>';
+  } else if (state.pictureClue) {
+    picture='<span class="wordPhoto clue"><span>'+esc(state.pictureClue)+'</span>'+t('Picture clue')+'</span>';
+  }
   return '<span class="cardFront">'+picture+'<b>'+title+'</b><strong>'+word+'</strong>'+partner+
     '<small>'+t('Tap to hide')+'</small></span>';
 }
@@ -55,9 +81,11 @@ function animateFaces(id,mood) {
   for (const el of document.querySelectorAll('#playArea [data-face]')) {
     if (el.dataset.face!==id) continue;
     // Keep the avatar's ordinary blink, idle motion and equipment intact.
-    el.removeAttribute('data-mood');
-    void el.offsetWidth;
-    el.dataset.mood=mood;
+    if (el.dataset.mood!==mood) el.dataset.mood=mood;
+    else {
+      const current=el.getAnimations().find(a=>a.animationName?.startsWith('mood'));
+      if (current) current.currentTime=0;
+    }
   }
 }
 document.addEventListener('animationend',e=>{

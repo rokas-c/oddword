@@ -10,6 +10,18 @@ function outfitArt(value) {
   const outfit=wardrobe.decode(value);
   return outfit?wardrobe.slots.map(slot=>outfit[slot]?accessoryArt(outfit[slot]):'').join(''):'';
 }
+function sameProfile(name) {
+  const clean=value=>value.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+  return clean(name)===clean(localStorage.getItem('nickname')||'');
+}
+function rememberPlayer(name,rename=false) {
+  // A phone can change hands. Don't attach the previous player's saved photo.
+  if (!rename && !sameProfile(name)) {
+    localStorage.removeItem(avatarKey);
+    localStorage.removeItem(accessoryKey);
+  }
+  localStorage.setItem('nickname',name);
+}
 function preferredAccessory() {
   const key=localStorage.getItem(accessoryKey);
   return wardrobe.decode(key)?key:'none';
@@ -108,7 +120,7 @@ function editAvatar() {
     previewGear();
   }
   function previewGear() {
-    const preview=selected===null?{photoId:me.photoId}:{slot:selected};
+    const preview=selected===null?{photoId:me.photoId,slot:me.slot}:{slot:selected};
     body.querySelector('.gearPreview').innerHTML=face({...preview,accessory:wardrobe.encode(outfit)});
     body.querySelector('[data-editor=clear]').disabled=!Object.keys(outfit).length;
     for (const b of body.querySelectorAll('[data-tab]')) {
@@ -122,6 +134,8 @@ function editAvatar() {
     }
   }
   function select(slot) {
+    generation++;
+    body.querySelector('[role=alert]').textContent='';
     selected=slot;
     previewGear();
   }
@@ -136,7 +150,7 @@ function editAvatar() {
   }
   async function load(file) {
     const id=++generation;
-    body.querySelector('[role=alert]').textContent='';
+    body.querySelector('[role=alert]').textContent=t('Loading picture…');
     if (file.size>20*1024*1024) return error('Choose a photo smaller than 20 MB.');
     if (!/^image\/(jpeg|png|webp|avif|heic|heif)$/i.test(file.type)) return error('Choose a supported photo, such as JPEG or PNG.');
     try {
@@ -147,7 +161,9 @@ function editAvatar() {
         return error('Choose a lower resolution photo.');
       }
       crop(bitmap);
-    } catch {error('Could not open this photo. Try a JPEG or PNG.');}
+    } catch {
+      if (active() && generation===id) error('Could not open this photo. Try a JPEG or PNG.');
+    }
   }
   async function camera() {
     if (!navigator.mediaDevices?.getUserMedia) {

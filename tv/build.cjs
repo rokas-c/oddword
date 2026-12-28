@@ -6,15 +6,21 @@ const key=require('node:crypto').randomBytes(24).toString('hex');
 process.chdir(__dirname);
 const read=file=>fs.readFileSync(file,'utf8');
 const {version}=require('./package.json');
+require('../lib/feedback.cjs').destination('',require('../lib/feedback-origin.json'));
 if(read('config.xml').match(/<widget\b[^>]*\bversion="([^"]+)"/)?.[1]!==version ||
    !/^\d+\.\d+\.\d+$/.test(version))throw Error('TV version mismatch');
 const out=path.resolve('build');
 const write=(file,data)=>fs.writeFileSync(path.join(out,file),data);
 const copy=(from,to)=>fs.cpSync(from,path.join(out,to),{recursive:true});
+// Removed assets must not survive the next build or a failed zip attempt.
+fs.rmSync(out,{force:true,recursive:true});
+fs.rmSync('widget.zip',{force:true});
 fs.mkdirSync(path.join(out,'service'),{recursive:true});
 const publicFiles=fs.readdirSync('../public').filter(n=>/\.(js|css|html|woff2|svg|mp4)$/.test(n));
 for(const file of publicFiles)copy('../public/'+file,'public/'+file);
-copy('../lib/pictures','pictures');
+const photos=new Set(Object.values(require('../lib/pictures/cards.json')).filter(v=>typeof v==='string'));
+for(const name of photos)copy('../lib/pictures/'+name,'pictures/'+name);
+write('pictures/credits.json',JSON.stringify(require('../lib/pictures/credits.json').filter(p=>photos.has(p.file))));
 for(const f of fs.readdirSync('../lib').filter(f=>f.endsWith('-LICENSE.txt')))copy('../lib/'+f,f);
 copy('config.xml','config.xml');
 copy('../windows/icon.png','icon.png');
@@ -28,7 +34,7 @@ write('index.html',read('../public/index.html')
   .replace('href="public/style.css"','href="style.css"')
   .replace('<title>', '<script src="$WEBAPIS/webapis/webapis.js"></script><script defer src="boot.js"></script><title>')
   .replace('<script src="public/app.js" defer></script>','<link rel="stylesheet" href="tv.css"><script defer src="host.js"></script><script defer src="remote.js"></script>')
-  .replace('<body>','<body><aside id="boot"><img src="icon.png" alt=""><b>ODDWORD</b><span id="bootStatus">Kuriamas kambarys…</span></aside>')
+  .replace('<body>','<body><aside id="boot"><img src="icon.png" alt=""><b>ODDWORD</b><span id="bootStatus">Creating a room…</span></aside>')
   .replace('<dialog>', '<footer id="tvFooter"><button id="tvUpdates" aria-haspopup="dialog"><span id="tvVersion">v'+version+'</span><span id="tvStatus" aria-live="polite"></span></button><span id="hints"></span></footer><dialog>'));
 write('style.css',read('../public/style.css').replaceAll("url('/","url('public/"));
 // Keep phone assets byte-identical. Only the TV loads these fast paths.
@@ -38,18 +44,6 @@ function adapt(source,find,to){
 }
 let party=read('../public/party.js');
 party=adapt(party,"fallback.src='/awake.mp4'","fallback.src='public/awake.mp4'");
-// Position each reaction once. Animate only transform and opacity.
-party=adapt(party,"offset,opacity,left:pos*100+'%',",'offset,opacity,');
-party=adapt(party,'layer.append(node);', "node.style.left=pos*100+'%';layer.append(node);");
-// Draw the same 260 confetti pieces with one transform per piece.
-party=adapt(party,'    ctx.clearRect(', '    ctx.resetTransform();\n    ctx.clearRect(');
-party=adapt(party,`      ctx.save();
-      ctx.translate(x*canvas.width+12*Math.sin(p.spin*t),y*canvas.height);
-      ctx.rotate(p.spin*t);
-      ctx.fillStyle=ctx.strokeStyle=p.color;`,`      const c=Math.cos(p.spin*t),s=Math.sin(p.spin*t);
-      ctx.setTransform(c,s,-s,c,x*canvas.width+12*s,y*canvas.height);
-      if(p.shape===1)ctx.strokeStyle=p.color;else ctx.fillStyle=p.color;`);
-party=adapt(party,'      ctx.restore();','');
 write('party.js',party);
 write('party.css',read('../public/party.css').replaceAll(':has(.modeCards)',':has(.tvModes:not([hidden]))'));
 write('index.html',read('build/index.html').replace('src="public/party.js"','src="party.js"')
@@ -70,20 +64,9 @@ source=adapt(source,"+playerActions()))+'</section>'","+playerActions())+'</div>
 source=adapt(source,`    modeTab=act==='mode';
     render();
     $('.roomTabs').scrollIntoView({block:'nearest'});`,`    tvScreen.tab(act==='mode');`);
-// A successful lobby write can carry a fresh view. If another read was
-// already in flight, discard its stale response and use the normal retry.
-source=adapt(source,'async function refresh() {','let writeEpoch=0;\nasync function refresh(view) {\n  const epoch=writeEpoch;');
-source=adapt(source,"const r=await fetch(prefix+'/state'", "const r=view?null:await fetch(prefix+'/state'");
-source=adapt(source,"if (!r.ok) throw Error(t('Game server unavailable'))","if (r && !r.ok) throw Error(t('Game server unavailable'))");
-source=adapt(source,'const raw=await r.text();','const raw=view?JSON.stringify(view):await r.text();\n    if(epoch!==writeEpoch)return;');
-source=adapt(source,'const next=JSON.parse(raw);','const next=view||JSON.parse(raw);');
-source=adapt(source,"  writing=true;\n  try {","  writing=true;\n  writeEpoch++;\n  let confirmed;\n  try {");
-source=adapt(source,'    return r.ok;', '    if(r.ok)confirmed=data.view;\n    return r.ok;');
-source=adapt(source,'finally {writing=false; previous=null; refresh();}', 'finally {writing=false; previous=null; refresh(confirmed);}');
 source=adapt(source,'    render();\n    transitions(before,next);',
   '    if(changed || !tvScreen.patch(before,next))render();\n    transitions(before,next);');
-source=adapt(source,'refresh();\nsetInterval(refresh,850);',
-  read('screen.js')+'\ntvRoom.watch(refresh);');
+source=adapt(source,'refresh();\nlet tick=0;',read('screen.js')+'\nrefresh();\nlet tick=0;');
 if(!source.includes("const host = location.pathname === '/host';"))throw Error('Host detection changed');
 write('host.js',source.replace("const host = location.pathname === '/host';","const host = true;")
   .replace('src="/crew.svg','src="public/crew.svg')

@@ -15,6 +15,16 @@ test('TV footer displays the installed widget version',()=>{
   assert.ok(build('index.html').includes('<span id="tvVersion">v'+version+'</span>'));
 });
 
+test('TV package requests only the three reviewed public privileges',()=>{
+  const xml=fs.readFileSync(path.join(__dirname,'build/config.xml'),'utf8');
+  assert.deepEqual([...xml.matchAll(/<tizen:privilege name="([^"]+)"/g)].map(m=>m[1]).sort(),[
+    'http://developer.samsung.com/privilege/network.public',
+    'http://tizen.org/privilege/application.launch',
+    'http://tizen.org/privilege/internet'
+  ]);
+  assert.match(xml,/<tizen:service id="OddwordTV1.Room"/);
+});
+
 test('TV checks for stable WGT updates without blocking startup or confusing errors with current',async()=>{
   const source=fs.readFileSync(path.join(__dirname,'updates.js'),'utf8');
   const button={dataset:{},addEventListener(){}},status={};
@@ -63,6 +73,7 @@ test('packaged TV service handles a private game and reconnects players',async t
   const nativeRequire=createRequire(filename);
   let listener;
   function localRequire(id){
+    if(id==='os')return {...require('node:os'),homedir:()=>home};
     if(id!=='http')return nativeRequire(id);
     return {createServer(handler){
       listener=http.createServer((req,res)=>{
@@ -74,6 +85,8 @@ test('packaged TV service handles a private game and reconnects players',async t
       return listener;
     }};
   }
+  const home=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'oddword-tv-'));
+  t.after(()=>fs.rmSync(home,{force:true,recursive:true}));
   const svc={exports:{}};
   const source=fs.readFileSync(filename,'utf8');
   new Function('module','exports','require','__dirname',source)(svc,svc.exports,localRequire,path.dirname(filename));
@@ -112,19 +125,50 @@ test('packaged TV service handles a private game and reconnects players',async t
       await reader.cancel();
     }
   }
+  assert.equal((await view()).wordLang,'en');
+  await post(null,'pack',{pack:['Animals']});
+  assert.ok((await view()).feedbackUrls[0].endsWith('/feedback'));
+  assert.equal((await fetch(url+host+'/feedback/0')).status,200);
+  assert.equal((await fetch(url+'/feedback/0')).status,404);
+  assert.equal((await view(seats[0])).feedbackUrls,undefined);
+  if(!require('../lib/feedback-origin.json')){
+    assert.equal((await fetch(url+'/feedback')).status,200);
+    const submission=await fetch(url+'/feedback',{method:'POST',
+      headers:{origin:'http://127.0.0.1:3220','content-type':'application/json'},
+      body:JSON.stringify({type:'bug',message:'Test from a TV room'})});
+    assert.equal(submission.status,201);
+    assert.equal(fs.readdirSync(path.join(home,'.oddword-feedback')).length,1);
+  }
   const before=await view(seats[0]);
+  assert.equal(before.live,true);
+  assert.equal((await view()).live,undefined);
+  const phone=await fetch(url+'/events',{headers:{cookie:seats[0]},signal:AbortSignal.timeout(4000)});
+  const phoneReader=phone.body.getReader();
+  t.after(()=>phoneReader.cancel());
+  const message=async()=>new TextDecoder().decode((await phoneReader.read()).value);
+  assert.equal(await message(),'retry: 2000\ndata: connected\n\n');
+  assert.equal((await fetch(url+'/events',{headers:{cookie:seats[0]}})).status,204);
   const setting=await post(null,'clueRounds',{clueRounds:2});
   const {view:updated}=await setting.json();
   assert.equal(updated.clueRounds,2);
+  assert.equal(await message(),'data: changed\n\n');
+  await phoneReader.cancel();
   assert.deepEqual(updated,await view());
   assert.equal((await post(null,'start')).status,200);
   assert.equal((await view()).word,undefined);
   assert.equal((await view(seats[0])).me,before.me);
   assert.equal((await post(seats[2],'reject')).status,400);
+  const firstDeal=await Promise.all(seats.map(cookie=>view(cookie)));
+  assert.equal((await post(null,'reject')).status,200);
+  for(const [i,seat] of firstDeal.entries()){
+    if(!seat.cardId)continue;
+    assert.equal((await fetch(url+'/card/'+seat.cardId,{headers:{cookie:seats[i]}})).status,404);
+    assert.equal((await fetch(url+'/card',{headers:{cookie:seats[i]}})).status,404);
+  }
   let pictures=0;
   for(const cookie of seats){
     const player=await view(cookie);
-    const photo=await fetch(url+'/card',{headers:{cookie}});
+    const photo=await fetch(url+'/card/'+player.cardId,{headers:{cookie}});
     assert.equal(photo.status,player.word?200:404);
     pictures+=Number(photo.ok);
     assert.equal((await post(cookie,'accept')).status,200);

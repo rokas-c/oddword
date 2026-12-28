@@ -17,6 +17,14 @@ const tvRoom=(()=>{
   const splash=document.getElementById('boot');
   const status=document.getElementById('bootStatus');
   let lastStart=0,ip='',problem='',lastFrame=0;
+  const preference='oddword.tv.language';
+  let preferred='en';
+  try{if(localStorage.getItem(preference)==='lt')preferred='lt'}catch{}
+  function remember(lang){
+    if(lang===preferred || !['en','lt'].includes(lang))return;
+    preferred=lang;
+    try{localStorage.setItem(preference,lang)}catch{}
+  }
   function detectNetwork(){
     try {ip=webapis.network.getIp()||''}catch{}
   }
@@ -37,46 +45,27 @@ const tvRoom=(()=>{
   function ready(){
     lastFrame=Date.now();
     splash.hidden=true;
+    remember(language);
   }
-  let failures=0,stream,refreshHost;
-  function connect(){
-    if(stream || !window.EventSource || document.hidden)return;
-    stream=new EventSource(endpoint+'/events');
-    stream.onmessage=()=>refreshHost();
-  }
-  function watch(refresh){
-    refreshHost=refresh;
-    refresh();
-    // EventSource reconnects automatically. Continue ordinary polling if
-    // this TV does not support streaming or while the service restarts.
-    let tick=0;
-    setInterval(()=>{
-      if(document.hidden)return;
-      if(stream?.readyState!==1 || ++tick>=4){tick=0;refresh()}
-    },1000);
-    document.addEventListener('visibilitychange',()=>{
-      if(document.hidden){stream?.close();stream=null}
-      else connect();
-    });
-  }
+  let failures=0;
+  window.tvRoomEvents=endpoint+'/events';
   window.fetch=async (url,options={})=>{
     if(!['/host/state','/host/action','/credits'].includes(url))throw Error('Unknown TV route');
     const stateRequest=url==='/host/state';
     const ok=!!document.querySelector('.room,.single');
     const qr=document.querySelector('.ticket .qr img');
-    const info='?ip='+encodeURIComponent(ip)+'&ready='+(ok&&(!qr||qr.naturalWidth)?'1':'0');
+    const info='?lang='+preferred+'&ip='+encodeURIComponent(ip)+'&ready='+(ok&&(!qr||qr.naturalWidth)?'1':'0');
     try{
       const response=await baseFetch(endpoint+url.replace(/^\/host/,'')+(stateRequest?info:''),options);
       if(stateRequest){
         if(!response.ok)throw Error('HTTP '+response.status);
         failures=0;
-        if(refreshHost)connect();
       }
       return response;
     }catch(e){
       if(stateRequest&&++failures>2){
         launch();
-        status.textContent='Jungiamasi iš naujo…   '+problem;
+        status.textContent=(preferred==='lt'?'Jungiamasi iš naujo…   ':'Reconnecting…   ')+problem;
       }
       throw e;
     }
@@ -88,6 +77,7 @@ const tvRoom=(()=>{
       .then(close,close);
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){detectNetwork();if(!lastFrame)launch()}});
+  if(preferred==='lt')status.textContent='Kuriamas kambarys…';
   launch();
-  return {ready,exit,launch,watch,latestRelease};
+  return {ready,exit,launch,latestRelease};
 })();

@@ -169,6 +169,7 @@ function showReaction(emoji,player) {
   // Stagger simultaneous arrivals. Bound the queue on very busy screens.
   const neighbors=layer.querySelectorAll('[data-lane="'+lane+'"]');
   if (neighbors.length>=4) neighbors[0].remove();
+  node.style.left=pos*100+'%';
   layer.append(node);
   const motion=!reducedMotion.matches;
   const from=motion?Math.min(3,neighbors.length)*950:0;
@@ -178,7 +179,7 @@ function showReaction(emoji,player) {
     [.65,30,1,1],[.82,36,.96,1],[1,44,.8,0]
   ]:[[0,2,1,1],[.8,2,1,1],[1,2,1,0]];
   const path=frames.map(([offset,height,size,opacity],i)=>({
-    offset,opacity,left:pos*100+'%',
+    offset,opacity,
     transform:'translate(calc(-50% + '+(motion?[0,5,8,17,-4,4,12][i]*drift:0)+'px),calc(-'+height+' * var(--rise,1vh))) scale('+size+')'
   }));
   node.animate(path,{duration:4200,delay:from,fill:'both'}).onfinish=()=>node.remove();
@@ -228,15 +229,24 @@ function elimination(player,spy) {
   revealTimer=setTimeout(finish,7000);
 }
 
+let partyFrame;
+function stopParty() {
+  cancelAnimationFrame(partyFrame);
+  document.querySelector('.confetti')?.remove();
+}
+document.addEventListener('visibilitychange',()=>{if (document.hidden) stopParty();});
+
 // A pair of paper cannons followed by two smaller volleys of stars and ribbons.
 function celebrate() {
+  stopParty();
   if (reducedMotion.matches || document.hidden) return;
   enter('.winnerCup,.victoryTitle,.culprit,.answers>div,.scoreboard',110);
   const canvas=document.createElement('canvas');
   canvas.className='confetti';
   canvas.setAttribute('aria-hidden','true');
-  canvas.width=innerWidth;
-  canvas.height=innerHeight;
+  const density=Math.min(1,1280/innerWidth);
+  canvas.width=Math.round(innerWidth*density);
+  canvas.height=Math.round(innerHeight*density);
   document.body.append(canvas);
   const ctx=canvas.getContext('2d');
   const colors=state.winner==='Group'?['#ffda42','#42e8ac','#52caff','#fffaf0']:['#fc739d','#bb88ff','#ffda42','#fffaf0'];
@@ -251,9 +261,18 @@ function celebrate() {
   });
   const star=new Path2D('M0 -10 L3 -3 10 0 3 3 0 10 -3 3 -10 0 -3 -3 Z');
   const start=performance.now();
+  let last=start,next=start,slow=0;
   function frame(now) {
     const age=(now-start)/1000;
-    if (age>7.7 || state.phase!=='end' || document.hidden) return canvas.remove();
+    if (age>7.7 || state.phase!=='end' || document.hidden) return stopParty();
+    partyFrame=requestAnimationFrame(frame);
+    // Drop to 30 draws/s only after sustained pressure. Physics still follows elapsed time.
+    if (slow<8) slow=now-last>22?slow+1:Math.max(0,slow-1);
+    last=now;
+    if (now+1<next) return;
+    const interval=1000/(slow===8?30:60);
+    next=Math.max(next+interval,now);
+    ctx.resetTransform();
     ctx.clearRect(0,0,canvas.width,canvas.height);
     for (const p of pieces) {
       const t=age-p.delay;
@@ -262,10 +281,10 @@ function celebrate() {
       const rise=1-Math.exp(-3.2*t);
       const x=p.x+p.dx*(1-Math.exp(-1.1*t));
       const y=p.y-p.height*rise+(1.15-p.y+p.height)*progress*progress;
-      ctx.save();
-      ctx.translate(x*canvas.width+12*Math.sin(p.spin*t),y*canvas.height);
-      ctx.rotate(p.spin*t);
-      ctx.fillStyle=ctx.strokeStyle=p.color;
+      const c=density*Math.cos(p.spin*t),s=density*Math.sin(p.spin*t);
+      ctx.setTransform(c,s,-s,c,x*canvas.width+12*s,y*canvas.height);
+      if (p.shape===1) ctx.strokeStyle=p.color;
+      else ctx.fillStyle=p.color;
       if (p.shape===0) ctx.fill(star);
       else if (p.shape===1) {
         ctx.beginPath();
@@ -275,11 +294,9 @@ function celebrate() {
         ctx.bezierCurveTo(bend,-7,-bend,7,0,11);
         ctx.stroke();
       } else ctx.fillRect(-5,-3,10,6*Math.cos(t*9));
-      ctx.restore();
     }
-    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  partyFrame=requestAnimationFrame(frame);
 }
 
 function enter(selector,stagger=70,root=document) {
@@ -295,7 +312,10 @@ function enter(selector,stagger=70,root=document) {
 function transitions(before,next) {
   const sameRoom=before && before.roomId===next.roomId && before.players && next.players;
   const changed=!sameRoom || before.phase!==next.phase || before.turn!==next.turn;
-  if (changed) endReveal();
+  if (changed) {
+    endReveal();
+    if (before?.phase==='end') stopParty();
+  }
   if (sameRoom && next.phase==='vote' && !changed) {
     const added=next.players.filter(p=>p.voted && !before.players.some(old=>old.id===p.id && old.voted));
     if (added.length) {

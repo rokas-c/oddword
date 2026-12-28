@@ -1,6 +1,11 @@
 'use strict';
 // Card translations come from the server. Keep player names and guesses unchanged.
 const lithuanian = {
+  "Feedback & Suggestions": "Atsiliepimai ir pasiūlymai",
+  "Scan to send a bug report, idea or word category. No account needed.": "Nuskaityk kodą ir pranešk apie klaidą, pasiūlyk idėją ar žodžių kategoriją. Paskyra nebūtina.",
+  "Loading picture…": "Įkeliama nuotrauka…",
+  "Picture unavailable": "Nuotrauka nepasiekiama",
+  "Picture clue": "Vaizdinė užuomina",
   "No players to reconnect yet.": "Dar nėra prisijungusių žaidėjų.",
   "Picture credits": "Nuotraukų autoriai",
   "Room theme": "Kambario tema",

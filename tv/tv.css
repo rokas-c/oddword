@@ -16,7 +16,8 @@ body.host #playArea{overflow:visible!important;min-height:100vh;padding:0 0 64px
 .host .ticket h2{font-size:44px}
 .host .ticket p,.host .manual{font-size:20px}
 .host .address{font-size:32px}
-.host .qr{width:min(94%,40vh)}
+.host .qr{width:min(94%,35vh)}
+.host .feedbackLink{font-size:19px}
 .host .room{padding:24px 30px}
 .host .room>:is(.tvRoom,.tvModes):not([hidden]){display:contents}
 .host .roomTabs button{font-size:22px;min-height:48px}
@@ -42,19 +43,46 @@ body.host #playArea{overflow:visible!important;min-height:100vh;padding:0 0 64px
 .host :is(button,input,select){scroll-margin:20px 10px 88px}
 /* Changing positioning on every D-pad press rebuilds the layout tree. */
 .host :is(header,.lobby,dialog) :is(button,input,select):not(.dismiss){position:relative}
-.host :is(button,input,select):focus{outline:5px solid #1480ff;outline-offset:3px;box-shadow:0 0 0 3px white,0 0 0 10px #27124b;z-index:2}
+.host :is(button,input,select):focus{outline:none;box-shadow:0 0 0 3px white,0 0 0 8px #1480ff,0 0 0 10px #27124b;z-index:2}
+@media(forced-colors:active){.host :is(button,input,select):focus{outline:5px solid Highlight;outline-offset:3px}}
 .host .single :is(button,input,select):focus{position:relative}
 .host .roomTabs,.host .languages,.host .distribution div{gap:14px}
 #tvFooter{position:fixed;bottom:0;left:0;right:0;height:65px;display:grid;place-items:center;white-space:pre;font-size:21px;letter-spacing:.3px;background:#351781;color:#fff;z-index:3;pointer-events:none}
 @media(max-height:900px){.host header{height:80px;padding-top:12px}.host main .brand{margin:-42px auto 18px;font-size:65px}.host .room{padding:15px 20px}.host .roomTabs button,.host .settings button,.host .ticket p,.host .manual{font-size:16px}.host .roomTabs button{min-height:34px}.host .empty img{width:135px}.host .empty{padding:1px 0 6px}.host .settings small{font-size:13px}.host .settings .picker{padding:5px}.host .ticket h2{font-size:30px}.host .roomTitle h2{font-size:24px}.host .room .primary{min-height:48px;font-size:21px}.host .room .roster{max-height:15vh}.host .label{font-size:18px}.host .tool{font-size:15px;height:40px}.host .languages button{font-size:16px;min-width:36px;min-height:30px}#tvFooter{height:44px;font-size:16px}}
-/* A rotating square only needs to cover the screen diagonal. */
-@supports(width:hypot(100vw,100vh)){
-  .host .rays{width:hypot(100vw,100vh);height:hypot(100vw,100vh)}
+/* Keep the paper edges without blurring the moving stage behind each picker. */
+.host dialog{contain:layout style}
+.host .pictureCredits li{content-visibility:auto;contain-intrinsic-size:auto 110px}
+.host dialog::backdrop{backdrop-filter:none;background:#211038c9}
+.host .card,.host dialog{box-shadow:0 8px var(--ink)}
+.host button{transition-property:transform}
+.host .brand{filter:none;text-shadow:0 .055em var(--ink)}
+.host :is(.sceneBadge,.avatar.spirit,.reaction .symbol){filter:none}
+.host .sky{transition:none}
+.host .revealCard{box-shadow:0 9px var(--ink)}
+.host .beams{mask-image:none;opacity:.25}
+.host #reveal{contain:strict}
+/* The stage fills the viewport. Its offscreen focus outline repaints every moving child. */
+.host #reveal .revealStage:focus{outline:none;box-shadow:none}
+.host #playArea[inert] *,.host #playArea[inert] ::before,.host #playArea[inert] ::after,
+.host:has(#playArea[inert]) #scenery *{animation-play-state:paused!important}
+/* The far edges of the rotating burst cost a full extra screen of blending.
+   Keep the outer rays static and rotate a smaller highlight behind the card. */
+.host .rays{width:100%;height:100%;animation:none;background:repeating-conic-gradient(#ffffff12 0deg 7deg,transparent 7deg 20deg)}
+@media(prefers-reduced-motion:no-preference){
+ .host .rays:after{content:'';position:absolute;inset:0;margin:auto;width:94vh;height:94vh;
+  background:repeating-conic-gradient(#ffffff1a 0deg 7deg,transparent 7deg 20deg);
+  border-radius:50%;animation:rotateRays 40s linear infinite}
+ .host dialog[open]{will-change:opacity,transform;animation:tvOpen .22s ease-out}
+ .host .spotlight{overflow:clip;overflow-clip-margin:18px}
+ .host .spotlight:after{background-size:100% 100%;animation-name:tvShine}
 }
+@keyframes tvOpen{from{transform:translateY(12px);opacity:0}}
+@keyframes tvShine{from{transform:translateX(-90%)}to{transform:translateX(90%)}}
 /* Keep the same timing and graphics, but avoid running individual eye and
    accessory animations for roster entries clipped by their scroll box. */
 .host .roster .offstage .avatar,.host .roster .offstage .avatar *,
 .host .roster .offstage .avatar i:after{animation-play-state:paused!important}
+.host .person.offstage .avatar i,.host .person.offstage .avatar i:after{animation:none}
 .host .reaction{will-change:transform,opacity}
 .host .room .roster{contain:layout paint}
 #tvUpdates{position:absolute;left:2.5vw;align-self:center;max-width:31vw;gap:.55em;padding:.35em .72em;border-radius:2em;pointer-events:auto;background:#ffffff14;color:#f5f0ff;font-size:.9em;line-height:1.15}

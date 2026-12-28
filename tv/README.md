@@ -6,7 +6,7 @@ Use the remote arrows to move, OK to select and Back to dismiss a dialog or leav
 
 ## Checking for updates
 
-Highlight the QR code and press Down, then OK to open the version badge in the bottom-left corner. You can also reach the badge by pressing Down from the last control. Green means the installed version is current. Amber shows the newer version. Use **Check again** to refresh the result.
+Highlight Feedback & Suggestions beneath the QR code and press Down, then OK to open the version badge in the bottom-left corner. You can also reach the badge by pressing Down from the last control. Green means the installed version is current. Amber shows the newer version. Use **Check again** to refresh the result.
 
 Finish your game before updating. In Apps2Samsung on a phone or computer, select the TV and open **On the TV → Oddword → Update**. A new release may take time to reach the catalog.
 
@@ -14,13 +14,13 @@ After the room opens, the TV checks the latest public GitHub release for a match
 
 ## Build and install
 
-Run `npm ci`, `npm run build` and `npm test` inside this directory on a Mac with Node.js 20+ and the zip utility. The build reuses the parent project's game rules, web UI and local pictures. It writes an unsigned WGT beside the project directory. Install the WGT as a local file in Apps2Samsung. Select the intended TV in Developer Mode and use Partner signing for the TV service. Keep the existing app ID for updates.
+Run `npm ci`, `npm run build` and `npm test` inside this directory on a Mac with Node.js 20+ and the zip utility. The build reuses the parent project's game rules, web UI and local pictures. It writes an unsigned WGT beside the project directory. Install the WGT as a local file in Apps2Samsung. For the published version use the catalog's current Samsung Partner setting. The widget declares only public privileges. Samsung Public signing still needs the [device check](catalog/README.md). Keep the same signing identity and app ID for in-place updates.
 
-The target is Samsung Tizen 8 or later. Installation, the TV's lobby and QR load, phone join and reconnection were checked on a Tizen 10 QLED. Earlier TV versions have not been tested. Phones and the TV use local HTTP, so avoid public networks and do not forward the port to the internet.
+The target is Samsung Tizen 8 or later. Earlier builds were checked on a Tizen 10 QLED. The v1.4.6 performance results come from [browser tests](../docs/verification.md). Phones and the TV use local HTTP, so avoid public networks and do not forward the port to the internet.
 
 ## TV performance checks
 
-The widget listens for changes from the room service over a loopback event stream. Notifications carry no game data. The widget refreshes the host view after a notification and every four seconds while connected. If streaming is unavailable, the widget checks once a second. The room's `/health` response reports whether the host is checking in, whether the screen rendered and whether the stream is connected.
+The widget and joined phones listen for changes from the room service. Notifications carry no game data. A change triggers a fresh, authorized view for each device. While connected, each device also checks in every 4.25 seconds. If streaming is unavailable, it polls every 850 ms. Hidden tabs close their streams until they return. The room's `/health` response reports whether the host is checking in, whether the screen rendered and whether the stream is connected.
 
 The TV build adapts the shared renderer and party effects while leaving the phone files unchanged. After editing the shared UI, rebuild and check these cases on the TV.
 

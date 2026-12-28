@@ -212,7 +212,12 @@ body:has(#reveal:not([hidden])) [data-party=vibration]{display:none}
 .returnCode{display:block;background:var(--sun);border:var(--border);box-shadow:var(--shadow);border-radius:16px;letter-spacing:.12em;font:clamp(34px,10vw,54px) var(--display);padding:10px 0}
 .restorePlayer{font-size:15px;min-height:42px}
 .responses .redeal{margin-top:16px}
-.wordPhoto{width:clamp(110px,22svh,200px);height:clamp(90px,18svh,150px);border:var(--border);border-radius:16px;background:var(--paper);object-fit:contain;box-shadow:0 3px var(--ink);margin:2px auto 10px;pointer-events:none}
+.wordPhoto{display:grid;place-items:center;position:relative;overflow:hidden;font-size:13px;width:clamp(110px,22svh,200px);height:clamp(90px,18svh,150px);border:var(--border);border-radius:16px;background:var(--paper);object-fit:contain;box-shadow:0 3px var(--ink);margin:2px auto 10px;pointer-events:none}
+.wordPhoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.wordPhoto img:not(.ready),.avatar.photo img:not(.ready){visibility:hidden}
+.wordPhoto.clue{align-content:center;gap:6px}
+.wordPhoto.clue span{font:clamp(26px,5vh,47px)/1.3 system-ui}
+.secret:not(.firstLook) .wordPhoto.clue span{font-size:28px}
 .secret:not(.firstLook) .wordPhoto{width:min(36vw,135px);height:min(14svh,96px)}
 .pictureCredits{padding:0;text-align:left;font:14px/1.45 Nunito,sans-serif;overflow-wrap:anywhere;list-style:none}
 .pictureCredits li{padding:8px 0;border-bottom:1px solid #d5cdec}

@@ -228,6 +228,7 @@ body:has([data-party=react]) .revealStage small{bottom:calc(71px + env(safe-area
 @media(max-width:390px){#gameTools>button{font-size:13px;padding:8px}}
 @media(max-width:315px){#emojiTray:not([hidden]){grid-template-columns:repeat(4,1fr)}}
 .wakeVideo{position:fixed;bottom:0;left:0;opacity:.01;width:2px;height:2px;pointer-events:none}
+.confetti{width:100vw;height:100vh}
 #bursts,.confetti{position:fixed;inset:0;z-index:7;overflow:hidden;pointer-events:none}
 #bursts{z-index:10}
 .reaction{position:absolute;bottom:calc(72px + env(safe-area-inset-bottom));font-size:clamp(46px,6vw,78px);text-align:center;max-width:min(29vw,150px)}
