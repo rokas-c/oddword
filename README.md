@@ -1,10 +1,16 @@
-# Oddword
+# Oddword – Free impostor party game for 3–16 players
 
-A social deduction game for people in the same room. Host on a Samsung TV, Windows PC or Mac and join by phone. Trade clues, spot the odd player out and vote together.
+Everyone gets the same secret word except one friend. Give a clue, listen for a bluff and vote on your phones. If your card is blank, can you talk your way through the round?
 
-**3–16 players** · **English and Lithuanian** · **4 game modes** · **No phone app required**
+**[Try three sample rounds](https://rokas-c.github.io/oddword/#play) · [Download Oddword](https://rokas-c.github.io/oddword/#download) · [Žaisti lietuviškai](https://rokas-c.github.io/oddword/lt/)**
 
-![Oddword host lobby with four players, a demo QR code and game settings](docs/screenshots/lobby.png)
+Oddword is an open-source social deduction game for people in the same room. Host on a **Samsung TV, Windows PC or Mac**. Everyone else scans a QR code and plays in a browser on the same Wi-Fi. You can play offline after downloading the host app. No phone installation or account required.
+
+Choose from [four game modes](#game-modes) in **English or Lithuanian**. Classic, Undercover and Chaos work with three players. Double Impostor needs five.
+
+[![A four-player Oddword round, from the host lobby to giving clues, voting and revealing the impostor](docs/screenshots/round.gif)](https://rokas-c.github.io/oddword/#how)
+
+[Still screenshot](docs/screenshots/lobby.png) · [How to play](#join-and-play) · [Samsung TV setup](tv/README.md)
 
 Select **Feedback & Suggestions** to open the [Oddword feedback form](https://tally.so/r/EqLq1A) on your phone. The form sends feedback to the developer through Tally. Your phone needs internet access and no account. See [feedback and privacy](docs/feedback.md).
 
@@ -53,7 +59,7 @@ Private word cards show a local photo or a labeled picture clue. Characters, TV 
 
 ## Join and play
 
-1. Connect the phones and host device to the same local network. Scan the QR code **on your host screen** or type the address beneath it. The screenshot above uses a demo code.
+1. Connect the phones and host device to the same local network. Scan the QR code **on your host screen** or type the address beneath it. The preview above uses a demo code.
 2. Enter a nickname on each phone. The host can join on a phone too. Tap **Change avatar** under your name to pick a face, upload a photo or take one. Mix and match accessories, adjust the crop if needed and tap **Save avatar**.
 3. Open **Game modes** on the host device or the first phone to join. Pick a mode and return to **Room** to choose word packs and start the game. Double Impostor needs five players. Other modes need three.
 
